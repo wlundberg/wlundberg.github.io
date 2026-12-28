@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>William Lundberg · Graph theory and combinatorics</title>
+  <meta name="author" content="William Lundberg">
+  <meta name="description" content="William Lundberg, independent researcher. Research on graph pebbling, a counterexample to the target pebbling conjecture, and formal proofs in Lean 4.">
+  <meta name="color-scheme" content="light dark">
+  <meta property="og:title" content="William Lundberg · Mathematical research">
+  <meta property="og:type" content="profile">
+  <meta property="og:description" content="Graph theory, combinatorics and formal proofs in Lean 4.">
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script>try { if (localStorage.getItem('wl-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch {}</script>
+  <script defer src="graph.js"></script>
+  <script defer src="site.js"></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "ProfilePage",
+    "mainEntity": {
+      "@type": "Person",
+      "name": "William Lundberg",
+      "jobTitle": "Independent researcher",
+      "sameAs": ["https://orcid.org/0009-0006-9220-1484", "https://github.com/wlundberg"],
+      "knowsAbout": ["Graph theory", "Combinatorics", "Graph pebbling", "Formal verification"],
+      "subjectOf": {"@type": "ProfilePage", "url": "https://github.com/wlundberg"}
+    },
+    "mentions": {
+      "@type": "ScholarlyArticle",
+      "headline": "A counterexample to the target pebbling conjecture",
+      "author": {"@type": "Person", "name": "William Lundberg", "sameAs": "https://orcid.org/0009-0006-9220-1484"},
+      "datePublished": "2026-12-26",
+      "creativeWorkStatus": "Preprint",
+      "identifier": "hexagon:2612.08613v1",
+      "url": "https://hexagonmath.org/2612.08613v1",
+      "encoding": {"@type": "MediaObject", "contentUrl": "https://hexagonmath.org/pdf/2612.08613v1", "encodingFormat": "application/pdf"},
+      "isBasedOn": "https://github.com/wlundberg/target-pebbling-lean4"
+    }
+  }
+  </script>
+</head>
+<body id="about">
+  <a class="skip" href="#main">Skip to content</a>
+  <svg aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="github-icon" viewBox="0 0 24 24"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></symbol>
+    <symbol id="orcid-icon" viewBox="0 0 24 24"><path d="M12 0C5.372 0 0 5.372 0 12s5.372 12 12 12 12-5.372 12-12S18.628 0 12 0zM7.369 4.378c.525 0 .947.431.947.947s-.422.947-.947.947a.95.95 0 0 1-.947-.947c0-.525.422-.947.947-.947zm-.722 3.038h1.444v10.041H6.647V7.416zm3.562 0h3.9c3.712 0 5.344 2.653 5.344 5.025 0 2.578-2.016 5.025-5.325 5.025h-3.919V7.416zm1.444 1.303v7.444h2.297c3.272 0 4.022-2.484 4.022-3.722 0-2.016-1.284-3.722-4.097-3.722h-2.222z"/></symbol>
+    <symbol id="mail" viewBox="0 0 24 24"><rect x="2.3" y="4.4" width="19.4" height="15.2" rx="2.5"/><path d="m3 6 8 6.1q1 .7 2 0L21 6"/></symbol>
+    <symbol id="pdf" viewBox="0 0 24 24"><path d="M14.4 2.5H6A1.5 1.5 0 0 0 4.5 4v16A1.5 1.5 0 0 0 6 21.5h12a1.5 1.5 0 0 0 1.5-1.5V7.6z"/><path d="M14 2.5V8h5.5M8.5 12h7M8.5 16h5"/></symbol>
+    <symbol id="quote" viewBox="0 0 24 24"><path d="M10 6H5a2 2 0 0 0-2 2v4h5c0 3-1.5 4.8-4 5.5M10 6v6c0 4-2 6.6-6 7.5v-2m17-11.5h-5a2 2 0 0 0-2 2v4h5c0 3-1.5 4.8-4 5.5M21 6v6c0 4-2 6.6-6 7.5v-2"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M5 5 19 19M5 19 19 5"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15.5 5V4.5A1.5 1.5 0 0 0 14 3H5.5C4.7 3 4 3.7 4 4.5v10c0 .85.7 1.5 1.5 1.5H6"/></symbol>
+    <symbol id="zoom" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m15.7 15.7 5 5M7.5 10.5h6M10.5 7.5v6"/></symbol>
+  </svg>
+  <header class="frame masthead">
+    <a class="brand" href="#about" aria-label="William Lundberg, home">
+      <svg viewBox="0 0 56 40" aria-hidden="true">
+        <path d="M5 6 17 34 28 7 39 34 51 6" stroke-width="2.5" fill="none" stroke="currentColor" stroke-linejoin="round"/>
+        <path d="M5 6 39 34H17L51 6H5" fill="none" stroke="currentColor" stroke-width="1.25" opacity=".58"/>
+        <g fill="currentColor"><circle cx="5" cy="6" r="4"/><circle cx="17" cy="34" r="4"/><circle cx="28" cy="6" r="4"/><circle cx="39" cy="34" r="4"/><circle cx="51" cy="6" r="4"/></g>
+      </svg>
+    </a>
+    <nav aria-label="Main navigation">
+      <a href="#about" aria-current="location">About</a>
+      <a href="#research">Research</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <div class="theme-wrap">
+      <button id="theme" class="icon-btn" type="button" aria-label="Switch to dark theme" title="Switch to dark theme">
+        <svg class="icon moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.9 14.1a9.25 9.25 0 0 1-11-11 9.1 9.1 0 1 0 11 11Z"/></svg>
+        <svg class="icon sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93 6.4 6.4m11.2 11.2 1.47 1.47M4.93 19.07l1.47-1.47M17.6 6.4l1.47-1.47"/></svg>
+      </button>
+    </div>
+  </header>
+  <main class="frame" id="main">
+    <section class="intro" aria-labelledby="name">
+      <div class="bio">
+        <p class="eyebrow"><span class="rule"></span>Independent researcher</p>
+        <h1 id="name">William Lundberg</h1>
+        <p class="summary">I work in graph theory and combinatorics. My research focuses on graph pebbling and formal proofs in Lean 4.</p>
+        <div class="profiles">
+          <a href="mailto:wiam.lund@gmail.com"><svg aria-hidden="true" class="icon"><use href="#mail"/></svg>Email</a>
+          <a href="https://github.com/wlundberg"><svg class="icon symbol" aria-hidden="true"><use href="#github-icon"/></svg>GitHub</a>
+          <a href="https://orcid.org/0009-0006-9220-1484" rel="me"><svg class="icon symbol" aria-hidden="true"><use href="#orcid-icon"/></svg>ORCID</a>
+        </div>
+      </div>
+      <figure class="hero-figure">
+        <button type="button" id="view-graph" aria-haspopup="dialog" aria-label="Explore the graph with 92 vertices" title="Explore the counterexample">
+          <svg class="graph" viewBox="-192 -192 384 384" role="img" aria-label="Graph J9. The two vertices in orange are the targets."></svg>
+          <span class="magnify"><svg class="icon" aria-hidden="true"><use href="#zoom"/></svg></span>
+        </button>
+        <figcaption><i>J<sub>9</sub></i> <span>·</span> 92 vertices <span>·</span> 493 edges</figcaption>
+      </figure>
+    </section>
+    <section class="spread" id="research" aria-labelledby="research-heading">
+      <h2 id="research-heading">Research</h2>
+      <article>
+        <div class="paper-meta"><span>Preprint</span><time datetime="2026-12-26">26 December 2026</time></div>
+        <h3><a href="https://hexagonmath.org/2612.08613v1">A counterexample to the target pebbling conjecture</a></h3>
+        <p>On this 92-vertex graph, delivering one pebble to each of two specified vertices is harder than delivering two to any single vertex. This disproves the Target Conjecture and its strong form.</p>
+        <div class="actions">
+          <a class="primary" href="https://hexagonmath.org/pdf/2612.08613v1"><svg class="icon" aria-hidden="true"><use href="#pdf"/></svg>Paper (PDF)</a>
+          <a href="https://hexagonmath.org/2612.08613v1"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/></svg>Hexagon</a>
+          <a href="https://github.com/wlundberg/target-pebbling-lean4"><svg class="icon symbol" aria-hidden="true"><use href="#github-icon"/></svg>Lean 4 proofs</a>
+          <button type="button" id="cite" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#quote"/></svg>Cite</button>
+        </div>
+        <details id="details">
+          <summary><span>Result and verification</span><span class="toggle" aria-hidden="true"></span></summary>
+          <div class="more">
+            <p>A pebbling move takes two pebbles from a vertex and puts one on a neighbor. How many pebbles guarantee that we can reach a given target from every starting arrangement?</p>
+            <p>In 2009, <a href="https://arxiv.org/abs/0905.3949">Herscovici, Hester and Hurlbert</a> conjectured that for any fixed number of pebbles to deliver, one of the hardest targets always puts them all on a single vertex.</p>
+            <p>On the graph <i>J<sub>9</sub></i>, any arrangement of 2,159 pebbles can deliver two to any one vertex. But if we place 240 pebbles at each of the nine sources, we have 2,160 pebbles and still cannot reach both designated targets at once. Guaranteeing delivery to this pair takes at least 2,161 pebbles.</p>
+            <p>The paper also gives three infinite families of counterexamples. The Lean 4 formalization covers all 21 numbered results. The <a href="https://github.com/wlundberg/target-pebbling-lean4/blob/v1.0.0/docs/guide-to-the-lean-proofs.pdf">proof guide</a> connects the paper to its formal statements, and the <a href="https://github.com/wlundberg/target-pebbling-lean4#verification">verification instructions</a> explain how to replay the checks.</p>
+            <p>I initiated and directed this research, with assistance from AI tools in developing the counterexample and its proof. I take full responsibility for the paper and its supplementary materials.</p>
+          </div>
+        </details>
+      </article>
+    </section>
+    <section class="spread contact" id="contact" aria-labelledby="contact-heading">
+      <h2 id="contact-heading">Contact</h2>
+      <div>
+        <p>I welcome questions and comments on my research.</p>
+        <div class="email-line">
+          <a href="mailto:wiam.lund@gmail.com" id="address">wiam.lund@gmail.com</a>
+          <button class="icon-btn" id="copy-email" title="Copy email address" aria-label="Copy email address"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg></button>
+          <span role="status" id="email-status"></span>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="frame"><span>© 2026 William Lundberg</span><a href="#about">Back to top</a></footer>
+  <dialog id="graph-dialog" aria-labelledby="graph-title">
+    <div class="dialog-body">
+      <button type="button" class="icon-btn close" aria-label="Close graph" autofocus><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button>
+      <div class="explorer" data-mode="all">
+        <svg class="graph" role="img" viewBox="-192 -192 384 384" aria-label="The 92-vertex counterexample with two adjacent targets"></svg>
+        <div>
+          <p class="eyebrow">Graph pebbling</p>
+          <h2 id="graph-title">The graph <i>J<sub>9</sub></i></h2>
+          <div class="choices" role="group" aria-label="Highlight vertices">
+            <button type="button" data-mode="all" aria-pressed="true">Overview</button>
+            <button type="button" data-mode="sources" aria-pressed="false">Sources</button>
+            <button type="button" data-mode="targets" aria-pressed="false">Targets</button>
+          </div>
+          <div class="explanation" aria-live="polite">
+            <p data-part="all">This graph has 92 vertices, 493 edges and diameter 10. Nine layers of nine vertices connect the nine sources to the two targets in orange.</p>
+            <p data-part="sources" hidden>Start with 240 pebbles on each of the nine highlighted vertices. All other vertices are empty. This gives 2,160 pebbles in total.</p>
+            <p data-part="targets" hidden>The two highlighted vertices must each hold a pebble at the same time. Starting with 240 pebbles at each source, no sequence of moves can do this.</p>
+          </div>
+          <a class="in-text" href="#details" id="read-result">Read the result</a>
+        </div>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="cite-dialog" aria-labelledby="cite-title">
+    <div class="dialog-body">
+      <button type="button" class="icon-btn close" aria-label="Close citation" autofocus><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button>
+      <h2 id="cite-title">Cite this preprint</h2>
+      <p class="reference">William Lundberg. <em>A counterexample to the target pebbling conjecture.</em> Hexagon, 26 December 2026. <a class="in-text" href="https://hexagonmath.org/2612.08613v1">2612.08613v1</a>.</p>
+      <pre id="bibtex">@misc{Lundberg2026TargetPebbling,
+  author = {Lundberg, William},
+  title = {A counterexample to the target pebbling conjecture},
+  year = {2026},
+  howpublished = {Hexagon preprint 2612.08613v1},
+  url = {https://hexagonmath.org/2612.08613v1}
+}</pre>
+      <div class="actions">
+        <button type="button" id="copy-bib" class="primary"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg>Copy BibTeX</button>
+        <a href="lundberg-2026.bib" download>Download .bib</a>
+      </div>
+      <p role="status" id="bib-status"></p>
+    </div>
+  </dialog>
+</body>
+</html>

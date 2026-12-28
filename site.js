@@ -1,0 +1,80 @@
+const $ = id => document.getElementById(id);
+const root = document.documentElement;
+const theme = $('theme');
+function themeLabel() {
+  const title = root.dataset.theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
+  theme.setAttribute('aria-label', title);
+  theme.title = title;
+}
+themeLabel();
+theme.addEventListener('click', () => {
+  root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  try { localStorage.setItem('wl-theme', root.dataset.theme); } catch {}
+  themeLabel();
+});
+
+const nav = document.querySelectorAll('nav a');
+function markSection() {
+  const current = location.hash === '#contact' ? '#contact' :
+    ['#research','#details'].includes(location.hash) ? '#research' : '#about';
+  for (const link of nav) {
+    if (link.hash === current) link.setAttribute('aria-current','location');
+    else link.removeAttribute('aria-current');
+  }
+}
+markSection();
+window.addEventListener('hashchange', markSection);
+if (location.hash === '#details') $('details').open = true;
+
+for (const modal of document.querySelectorAll('dialog')) {
+  modal.querySelector('.close').addEventListener('click', () => modal.close());
+  modal.addEventListener('click', e => {
+    if (e.target === modal) modal.close();
+  });
+}
+$('cite').addEventListener('click', () => {
+  $('bib-status').textContent = '';
+  $('cite-dialog').showModal();
+});
+const explorer = document.querySelector('.explorer');
+const modes = explorer.querySelectorAll('.choices button');
+function highlight(mode) {
+  explorer.dataset.mode = mode;
+  for (const button of modes) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
+  for (const p of explorer.querySelectorAll('[data-part]')) p.hidden = p.dataset.part !== mode;
+}
+for (const button of modes) button.addEventListener('click', () => highlight(button.dataset.mode));
+$('view-graph').addEventListener('click', () => {
+  highlight('all');
+  $('graph-dialog').showModal();
+});
+$('read-result').addEventListener('click', () => {
+  $('graph-dialog').close();
+  $('details').open = true;
+  $('details').querySelector('summary').focus({preventScroll:true});
+});
+
+function copyButton(button, source, status, message) {
+  let clear;
+  $(button).addEventListener('click', async () => {
+    clearTimeout(clear);
+    const text = $(source).textContent;
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      copied = true;
+    } catch {
+      const selection = window.getSelection();
+      const range = document.createRange();
+      range.selectNodeContents($(source));
+      selection.removeAllRanges();
+      selection.addRange(range);
+      try { copied = document.execCommand('copy'); } catch {}
+      if (copied) selection.removeAllRanges();
+    }
+    $(status).textContent = copied ? message : 'Text selected. Copy it with your keyboard.';
+    clear = setTimeout(() => $(status).textContent = '', 3500);
+  });
+}
+copyButton('copy-email', 'address', 'email-status', 'Copied');
+copyButton('copy-bib', 'bibtex', 'bib-status', 'BibTeX copied');
