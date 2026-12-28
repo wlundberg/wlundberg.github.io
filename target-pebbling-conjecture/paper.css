@@ -1,0 +1,185 @@
+/* The research page shares type, navigation, dialogs and graph with the home page. */
+.paper article { display: block }
+.paper-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 38%;
+  gap: 4%;
+  align-items: center;
+  padding: 2.45rem 0 2.15rem;
+}
+.paper-intro { padding-bottom: 1.4rem }
+.paper h1 {
+  font-size: clamp(2.42rem, 4.12vw, 3.14rem);
+  line-height: 1.085;
+  letter-spacing: -.033em;
+}
+.byline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .4rem 1rem;
+  color: var(--quiet);
+  font-size: .915rem;
+  line-height: 1.4;
+  margin-top: 1.05rem;
+}
+.byline a { color: var(--accent); font-weight: 510 }
+.byline span { border-left: 1px solid var(--hair); padding-left: 1rem }
+.byline a:hover, .marginal a:hover, .paper footer a:hover { text-decoration: underline; text-underline-offset: .2em }
+.paper .lead {
+  color: var(--text);
+  font-size: 1.1rem;
+  line-height: 1.68;
+  letter-spacing: -.012em;
+  max-width: 29.8em;
+  margin-top: 1.65rem;
+  text-wrap: pretty;
+}
+.paper i { font-family: var(--serif) }
+.paper-links { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem 1.65rem; margin-top: 1.8rem }
+.paper-links a, .paper-links button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .46rem;
+  color: var(--accent);
+  font-size: .935rem;
+  font-weight: 510;
+  min-height: 2.65rem;
+  letter-spacing: -.008em;
+}
+.paper-links .icon { width: 1.15rem; height: 1.15rem; stroke-width: 1.75 }
+.paper-links .pdf-link { background: var(--accent); color: var(--paper); padding: 0 1rem; border-radius: 4px }
+.paper-links .pdf-link:hover { background: color-mix(in srgb, var(--accent) 78%, var(--ink)) }
+.paper-links a:not(.pdf-link):hover, .paper-links button:hover { text-decoration: underline; text-underline-offset: .27em }
+.paper .hero-figure { width: 100%; max-width: 23rem }
+.paper .hero-figure figcaption { margin-top: .5rem; font: 450 .9rem/1.5 var(--sans); color: var(--accent) }
+.paper .hero-figure figcaption i { font-size: 1.18em }
+.paper figcaption .icon { margin: 0 .22em 0 0; width: 1.08rem; height: 1.08rem; vertical-align: -.2em }
+.paper #view-graph:is(:hover, :focus-visible) + figcaption { text-decoration: underline; text-underline-offset: .22em }
+.paper .spread { grid-template-columns: 24% minmax(0, 1fr); align-items: start; padding: 2.55rem 0 2.7rem }
+.marginal h2 { font-size: 1.84rem; line-height: 1.24 }
+.marginal a { display: inline-flex; gap: .28rem; align-items: center; padding: .48rem 0; color: var(--accent); font-size: .835rem }
+.marginal .icon { width: .87rem; height: .87rem; stroke-width: 1.8 }
+.paper .abstract, .paper .reading > p {
+  max-width: 37em;
+  font: 400 1.24rem/1.56 var(--serif);
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.paper .reading p + p { margin-top: .88rem }
+.reading a { color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 32%, transparent); text-decoration-thickness: 1px; text-underline-offset: .18em }
+.paper .reading .equation { text-align: center; font-size: 1.36rem; font-variant-numeric: lining-nums }
+.reading code { font: .81em var(--mono); overflow-wrap: anywhere }
+.paper .reading .actions { margin-top: .68rem }
+.paper .reading .author-note { color: var(--quiet); font: 400 .9rem/1.65 var(--sans); margin-top: 1.28rem; max-width: 50rem }
+.paper footer a { display: inline-flex; align-items: center; gap: .45rem }
+.paper footer .icon { width: 1rem; height: 1rem }
+
+/* Source incidence, as in Figure 4 of the paper. Coverage uses shape as well as color. */
+.coverage {
+  --copper: #af491c;
+  --field: color-mix(in srgb, var(--highlight) 75%, var(--paper));
+  margin: 1.6rem 0;
+  max-width: 46rem;
+  background: var(--field);
+  padding: 1.15rem 1.6rem 1.35rem;
+}
+[data-theme="dark"] .coverage { --copper: #ffa47a }
+.coverage-panels { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 4%; max-width: 37.5rem; margin: auto }
+.lane-controls {
+  display: flex; align-items: center; justify-content: center;
+  font: 480 1.18rem/1.3 var(--serif); min-height: 2.55rem; margin-bottom: .42rem;
+}
+.lane-controls span { width: 2.2rem; text-align: center; font-size: 1.32rem }
+.lane-controls button { display: grid; place-items: center; width: 2.4rem; height: 2.45rem; color: var(--accent); border-radius: 3px }
+.lane-controls button:hover { background: color-mix(in srgb, var(--accent) 8%, transparent) }
+.lane-controls button[data-step="-1"] { transform: rotate(180deg) }
+.lane-controls .icon { width: 1rem; height: 1rem; stroke-width: 2 }
+.source-grid {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  grid-template-rows:repeat(3,1fr);
+  aspect-ratio:1;
+  width: min(94%, 8.6rem); margin: 0 auto;
+  gap: 1px; border: 1px solid var(--quiet); background-color: var(--quiet);
+}
+.source-grid span { display:grid; place-items:center; background:var(--paper); position:relative }
+.source-grid .dot { background: color-mix(in srgb, var(--accent) 9%, var(--paper)) }
+.source-grid .ring:not(.dot) { background: color-mix(in srgb, var(--copper) 9%, var(--paper)) }
+.source-grid .dot::before, .source-grid .ring::after { content: ''; display: block; position: absolute; aspect-ratio: 1; border-radius: 50% }
+.source-grid .dot::before { width: 23%; background: var(--accent) }
+.source-grid .ring::after { width: 47%; border: 1.85px solid var(--copper) }
+#both-grid span:not(:empty) { font: italic 550 1.5rem/1 var(--serif); color: var(--ink); background: color-mix(in srgb, var(--quiet) 19%, var(--paper)) }
+.coverage figcaption { max-width: 38rem; margin: 1.3rem auto 0; color: var(--quiet); font: 400 .895rem/1.57 var(--sans); text-align: center; text-wrap: balance }
+#miss { display:block; font-weight: 520; color: var(--ink); margin-bottom: .26rem }
+
+@media (max-width: 1050px) {
+  .paper .lead { font-size: 1.035rem; margin-top: 1.3rem }
+  .paper .byline { font-size: .85rem; gap: .4rem .8rem }
+  .byline span { padding-left: .8rem }
+  .paper-links { gap: .4rem 1.2rem; margin-top: 1.3rem }
+  .paper .abstract, .paper .reading > p { font-size: 1.18rem }
+  .marginal a { font-size: .775rem }
+}
+@media (min-width: 761px) and (max-width: 920px) {
+  .paper-head { gap: 2%; grid-template-columns: minmax(0,1fr) 35% }
+  .paper h1 { font-size: 4.55vw }
+  .paper .lead { font-size: .99rem }
+  .paper-intro { padding: .3rem 0 }
+  .paper-links a, .paper-links button { font-size: .865rem }
+  .paper-links .pdf-link { padding: 0 .72rem }
+  .paper .spread { grid-template-columns: 26% minmax(0,1fr) }
+  .marginal h2 { font-size: 1.6rem }
+  .marginal a { font-size: .7375rem }
+}
+@media (max-width: 760px) {
+  .paper-head { grid-template-columns: 1fr; gap: 1.8rem; padding: 2.5rem 0 1.75rem }
+  .paper-intro { padding: 0 }
+  .paper h1 { font-size: clamp(1.95rem, 8.35vw, 2.75rem); line-height: 1.1 }
+  .paper .byline { margin-top: .85rem; font-size: .817rem; gap: .35rem .7rem }
+  .byline span { padding-left: .7rem }
+  .paper .lead { font-size: 1rem; line-height: 1.6; margin-top: 1.1rem }
+  .paper-links { margin-top: 1.1rem; gap: .2rem clamp(.8rem, 4.4vw, 1.5rem) }
+  .paper-links a, .paper-links button { font-size: .87rem; gap: .36rem }
+  .paper-links .pdf-link { padding: 0 .7rem }
+  .paper-links .icon { width: 1.04rem; height: 1.04rem }
+  .paper .hero-figure { width: min(85%,19rem) }
+  .paper .hero-figure figcaption { font-size: .855rem }
+  .paper .spread { grid-template-columns: minmax(0,1fr); gap: .85rem; padding: 1.95rem 0 }
+  .marginal { display:flex; flex-wrap:wrap; align-items:baseline; gap: .15rem 1rem; justify-content:space-between }
+  .marginal h2 { font-size: 1.63rem }
+  .marginal a { padding: .25rem 0; font-size: .785rem }
+  .paper .abstract, .paper .reading > p { font-size: 1.14rem; line-height: 1.52 }
+  .paper .reading .equation { font-size: 1.22rem }
+  .paper .reading .actions { gap: .2rem 1.05rem }
+  .coverage { margin: 1.25rem 0; padding: .6rem .5rem 1.1rem }
+  .coverage-panels { gap: 1% }
+  .coverage figcaption { font-size: .82rem; padding: 0 .35rem; margin-top: .88rem }
+  .lane-controls { font-size: 1rem; margin-bottom: .1rem }
+  .lane-controls span { width: 1.6rem; font-size: 1.13rem }
+  .lane-controls button { width: 32%; height: 2.4rem }
+  .lane-controls button:focus-visible { outline-offset: -2px }
+  #both-grid span:not(:empty) { font-size: 1.16rem }
+}
+@media (max-width: 380px) {
+  .paper .byline { font-size: .735rem; gap: .28rem .42rem }
+  .byline span { padding-left: .42rem }
+  .paper-links { gap: .2rem .75rem }
+  .paper-links a, .paper-links button { font-size: .8rem }
+  .paper-links .pdf-link { padding: 0 .61rem }
+  .paper-links a .icon { display:none }
+  .lane-controls { font-size: .92rem }
+  .paper .reading .actions a { font-size: .78rem }
+}
+@media print {
+  .paper-head { padding: 0 0 1.6rem }
+  .paper h1 { font-size: 25pt }
+  .paper .hero-figure figcaption, .paper-links, .coverage button { display: none }
+  .paper .spread { padding: 1rem 0; break-inside: auto }
+  .marginal { display: flex; gap: 1.5rem; align-items: baseline }
+  .marginal h2 { font-size: 17pt; margin-bottom: .35rem }
+  .paper .abstract, .paper .lead, .paper .reading > p { font-size: 12pt }
+  .paper .reading .author-note { font-size: 10pt }
+  .coverage { break-inside: avoid; print-color-adjust: exact }
+}

@@ -22,9 +22,11 @@ function markSection() {
     else link.removeAttribute('aria-current');
   }
 }
-markSection();
-window.addEventListener('hashchange', markSection);
-if (location.hash === '#details') $('details').open = true;
+if ($('about')) {
+  markSection();
+  window.addEventListener('hashchange', markSection);
+  if (location.hash === '#details') $('details').open = true;
+}
 
 for (const modal of document.querySelectorAll('dialog')) {
   modal.querySelector('.close').addEventListener('click', () => modal.close());
@@ -61,6 +63,7 @@ $('view-graph').addEventListener('click', () => {
 });
 $('read-result').addEventListener('click', () => {
   $('graph-dialog').close();
+  if (!$('details')) return;
   $('details').open = true;
   $('details').querySelector('summary').focus({preventScroll:true});
 });
@@ -87,5 +90,5 @@ function copyButton(button, source, status, message) {
     clear = setTimeout(() => $(status).textContent = '', 3500);
   });
 }
-copyButton('copy-email', 'address', 'email-status', 'Copied');
+if ($('copy-email')) copyButton('copy-email', 'address', 'email-status', 'Copied');
 copyButton('copy-bib', 'bibtex', 'bib-status', 'BibTeX copied');
