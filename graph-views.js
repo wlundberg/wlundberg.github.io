@@ -85,6 +85,8 @@ function initGraphViews(explorer, saved) {
   };
   let layout = 'flat', angles = layouts.flat.angles.slice();
   let current = flat, frame = 0, transition = null;
+  const layerNumbers = svg.querySelectorAll('.arm-label');
+  let numberOpacity = 1;
   const pointers = new Map();
   const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
   const directions = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]};
@@ -204,6 +206,21 @@ function initGraphViews(explorer, saved) {
     if (subject.length) frameSelection(view.zoom);
   }
 
+  function ease(t) {
+    t = clamp(t, 0, 1);
+    return t * t * (3 - 2 * t);
+  }
+  function setNumberOpacity(value) {
+    if (numberOpacity === value) return;
+    numberOpacity = value;
+    for (const label of layerNumbers) label.style.opacity = value;
+  }
+  function finishTransition() {
+    setNumberOpacity(layout === 'flat' ? 1 : 0);
+    transition = null;
+    svg.removeAttribute('data-moving');
+  }
+
   // Keep the camera live during a layout change or reset. Turning partway
   // through the transition should not jump straight to the final pose.
   function update(now) {
@@ -211,21 +228,33 @@ function initGraphViews(explorer, saved) {
     const dest = layout === 'flat' ? flat : project();
     const endPose = labelPose(dest, !transition);
     if (transition) {
-      const {start, from, startPose, startView} = transition;
+      const {start, from, startPose, startView, startOpacity} = transition;
       const t = Math.max(0, (now - start) / 520);
       if (t < 1) {
-        const k = t * t * (3 - 2 * t);
+        const k = ease(t);
         const blend = (v, end) => v + (end - v) * k;
         const labels = startPose.map((v,i) => blend(v, endPose[i]));
         labels[0] = startPose[0] + shortest(endPose[0] - startPose[0]) * k;
-        if (startView) setView(blend(startView.zoom, 1), blend(startView.x, 0), blend(startView.y, 0));
+        // Frame the full rim before revealing its numbers. Use the same clock
+        // as the vertices, even when a second click reverses the transition.
+        const returning = layout === 'flat';
+        const cropped = returning && startView?.zoom > 1;
+        const reveal = cropped ? .58 : .32;
+        if (startView) {
+          const remaining = 1 - (cropped ? ease(t / reveal) : k);
+          setView(1 + (startView.zoom - 1) * remaining, startView.x * remaining, startView.y * remaining);
+        }
+        if (returning) {
+          setNumberOpacity(startOpacity + (1 - startOpacity) * ease((t - reveal) / (.86 - reveal)));
+        } else {
+          setNumberOpacity(startOpacity * (1 - ease(t / .42)));
+        }
         draw(from.map((p,i) => p.map((v,j) => blend(v,dest[i][j]))), labels, true);
         frame = requestAnimationFrame(update);
         return;
       }
       if (startView) setView(1,0,0);
-      transition = null;
-      svg.removeAttribute('data-moving');
+      finishTransition();
     }
     draw(dest, endPose);
     if (keyTime !== null) frame = requestAnimationFrame(update);
@@ -234,8 +263,7 @@ function initGraphViews(explorer, saved) {
     cancelAnimationFrame(frame);
     subject = [];
     if (!animate || reducedMotion?.matches) {
-      transition = null;
-      svg.removeAttribute('data-moving');
+      finishTransition();
       setView(1,0,0);
       const dest = layout === 'flat' ? flat : project();
       draw(dest, labelPose(dest, false));
@@ -243,7 +271,7 @@ function initGraphViews(explorer, saved) {
     }
     svg.setAttribute('data-moving', '');
     transition = {start:performance.now(), from:current, startPose:pose,
-      startView:view.zoom === 1 ? null : view};
+      startView:view.zoom === 1 ? null : view, startOpacity:numberOpacity};
     frame = requestAnimationFrame(update);
   }
 

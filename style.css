@@ -315,7 +315,7 @@ pre { margin-top: 1.25rem; padding: 1rem; background: var(--highlight); color: v
 }
 .explorer .graph:focus-visible:not([data-pointer-focus]) ~ .rotation-tools #rotate-hint { color:var(--accent) }
 .explorer .graph[tabindex]:active { cursor:grabbing }
-.graph[tabindex] .arm-label, .graph[data-moving] .arm-label { display:none }
+.graph[tabindex]:not([data-moving]) .arm-label { display:none }
 .graph[tabindex] .graph-label { paint-order:stroke; stroke:var(--paper); stroke-width:calc(3 * var(--rim-unit,1px)) }
 #site-light { --sphere:var(--node) }
 #goal-light { --sphere:var(--target) }
