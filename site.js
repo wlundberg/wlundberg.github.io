@@ -13,8 +13,8 @@ theme.addEventListener('click', () => {
   themeLabel();
 });
 
-if ($('about')) {
-  const contact = document.querySelector('nav a[href="#contact"]');
+const contact = document.querySelector('nav a[href="#contact"]');
+if (contact) {
   function markSection() {
     if (location.hash === '#contact') contact.setAttribute('aria-current','location');
     else contact.removeAttribute('aria-current');
