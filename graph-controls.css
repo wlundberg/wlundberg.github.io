@@ -71,7 +71,8 @@
   #rotate-hint { display:flex }
 }
 
-/* Preserve the fade between modes, but follow every slider input immediately. */
+/* Keep the fade between modes, but apply contrast and sliders immediately. */
+.explorer.switching-contrast .edge,
 .explorer.scrubbing :is(.edge,.vertex) { transition:none }
 .layer-select { display:block; --mark:var(--accent) }
 [data-part="lanes"] .layer-select { --mark:var(--lane) }

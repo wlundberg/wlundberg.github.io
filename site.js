@@ -66,12 +66,32 @@ function initContrast(explorer) {
   const button = $('graph-contrast');
   const choose = preference('wl-graph-contrast', '(prefers-contrast: more)', 'strong', 'normal', strong => {
     button.setAttribute('aria-pressed', String(strong));
+    if (explorer.classList.contains('strong-lines') === strong) return;
+    // Apply width, opacity and color in the same frame, even if a highlight
+    // is fading. Restore transitions for the next change of highlight.
+    explorer.classList.add('switching-contrast');
     explorer.classList.toggle('strong-lines', strong);
+    void explorer.offsetWidth;
+    explorer.classList.remove('switching-contrast');
   });
   button.addEventListener('click', () => choose(explorer.classList.contains('strong-lines') ? 'normal' : 'strong'));
   button.hidden = false;
 }
 initTheme();
+
+// In the v2 PDF at 100%, page 17 is 794 CSS pixels wide. Figure 5 and its
+// caption span y=515–1027. Allow for the PDF toolbar and thumbnail sidebar.
+// On narrow screens and without JS, ask the viewer to fit the whole page.
+const figureLinks = document.querySelectorAll('a[data-figure-five]');
+if (figureLinks.length) {
+  function frameFigure() {
+    const zoom = Math.floor(100 * Math.min((innerHeight - 80) / 580, (innerWidth - 340) / 794));
+    const view = zoom >= 50 && innerWidth > innerHeight ? `zoom=${zoom},0,500` : 'view=Fit';
+    for (const link of figureLinks) link.hash = 'page=17&' + view;
+  }
+  frameFigure();
+  window.addEventListener('resize', frameFigure);
+}
 
 const contact = document.querySelector('nav a[href="#contact"]');
 if (contact) {

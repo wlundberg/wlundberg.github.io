@@ -39,12 +39,12 @@
     })();
   </script>
   <link rel="stylesheet" href="../style.css?v=20" data-explorer-style>
-  <link rel="stylesheet" href="../graph-controls.css?v=4" data-explorer-style>
+  <link rel="stylesheet" href="../graph-controls.css?v=5" data-explorer-style>
   <link rel="stylesheet" href="paper.css?v=5">
   <script defer src="../graph-offline.js?v=1"></script>
   <script defer src="../graph.js?v=4"></script>
-  <script defer src="../site.js?v=14"></script>
-  <script defer src="../graph-views.js?v=7"></script>
+  <script defer src="../site.js?v=15"></script>
+  <script defer src="../graph-views.js?v=8"></script>
   <script defer src="../graph-pdf.js?v=1"></script>
   <script defer src="../graph-export.js?v=2"></script>
   <script defer src="coverage.js"></script>
@@ -133,7 +133,7 @@
           </div>
         </div>
         <figure class="hero-figure">
-          <a class="figure-fallback" href="lundberg-target-pebbling-v2.pdf#page=17">
+          <a class="figure-fallback" href="lundberg-target-pebbling-v2.pdf#page=17&amp;view=Fit" data-figure-five>
             <img src="../assets/j9.svg" width="384" height="384" alt="Graph J9 with nine open source circles and two orange targets">
             Figure 5 (PDF)
           </a>
@@ -234,7 +234,7 @@
                 <a href="../lundberg-2026.bib" download aria-label="Download BibTeX, version 2">BibTeX</a>
               </div>
             </div>
-            <p><a class="in-text" href="lundberg-target-pebbling-v2.pdf#page=17">Figure 5</a> shows all 92 vertices and 493 edges of <i>J<sub>9</sub></i>. This revision clarifies the construction and the delivery argument. The results and numerical bounds are unchanged.</p>
+            <p><a class="in-text" href="lundberg-target-pebbling-v2.pdf#page=17&amp;view=Fit" data-figure-five>Figure 5</a> shows all 92 vertices and 493 edges of <i>J<sub>9</sub></i>. This revision clarifies the construction and the delivery argument. The results and numerical bounds are unchanged.</p>
           </li>
           <li>
             <div class="revision">
@@ -273,7 +273,7 @@
           <div class="rotation-tools">
             <span id="rotate-hint"><span>Drag or use arrows to rotate.</span> <span>Scroll, pinch or use +/− to zoom.</span></span>
             <button type="button" id="camera-toggle" aria-expanded="false" aria-controls="camera-controls" hidden>Controls</button>
-            <button type="button" id="graph-contrast" aria-pressed="false" hidden>Stronger lines</button>
+            <button type="button" id="graph-contrast" title="Make the graph edges thicker and easier to see" aria-pressed="false" hidden>Stronger lines</button>
             <button type="button" id="reset-view">Reset view</button>
             <div id="camera-controls" role="group" aria-label="3D view controls" hidden></div>
           </div>
@@ -316,7 +316,7 @@
           </div>
           <div class="graph-links">
             <a href="#proof" id="read-result">How the proof works</a>
-            <a href="lundberg-target-pebbling-v2.pdf#page=17">Figure 5 (PDF)</a>
+            <a href="lundberg-target-pebbling-v2.pdf#page=17&amp;view=Fit" data-figure-five>Figure 5 (PDF)</a>
             <button type="button" id="reuse-figure" aria-expanded="false" aria-controls="figure-credit">Reuse this figure</button>
           </div>
           <div class="figure-credit" id="figure-credit" hidden>

@@ -484,11 +484,11 @@ function initGraphViews(explorer, saved) {
     ['ArrowDown', 'Rotate down', 'M12 4v16 M5 13l7 7 7-7'],
     ['out', 'Zoom out', 'M4 12h16'],
     ['in', 'Zoom in', 'M4 12h16 M12 4v16'],
-    ['fit', 'Fit selection']
+    ['fit', 'Fit selection', null, 'Frame the highlighted vertices, or the whole graph in Overview, without changing the angle.']
   ];
-  controls.innerHTML = actions.map(([name, label, icon]) => {
+  controls.innerHTML = actions.map(([name, label, icon, hint = label]) => {
     const body = icon ? '<svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="' + icon + '"/></svg>' : label;
-    return '<button type="button" data-camera="' + name + '" title="' + label + '" aria-label="' + label + '">' + body + '</button>';
+    return '<button type="button" data-camera="' + name + '" title="' + hint + '" aria-label="' + label + '">' + body + '</button>';
   }).join('');
   controls.addEventListener('click', e => {
     const action = e.target.closest('button')?.dataset.camera;
