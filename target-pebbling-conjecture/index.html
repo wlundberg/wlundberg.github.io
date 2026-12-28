@@ -22,11 +22,19 @@
   <meta name="citation_abstract_html_url" content="https://wlundberg.github.io/target-pebbling-conjecture/">
   <link rel="icon" href="../assets/mark.svg?v=3" type="image/svg+xml">
   <link rel="preload" href="../assets/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    // Apply the theme before the first paint, even if storage is blocked.
+    (() => {
+      let saved;
+      try { saved = localStorage.getItem('wl-theme'); } catch {}
+      const dark = saved === 'dark' || (saved !== 'light' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    })();
+  </script>
   <link rel="stylesheet" href="../style.css?v=13">
   <link rel="stylesheet" href="paper.css?v=3">
-  <script>try { if (localStorage.getItem('wl-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch {}</script>
   <script defer src="../graph.js?v=4"></script>
-  <script defer src="../site.js?v=8"></script>
+  <script defer src="../site.js?v=9"></script>
   <script defer src="coverage.js"></script>
   <script type="application/ld+json">
   {

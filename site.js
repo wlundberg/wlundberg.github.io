@@ -1,17 +1,38 @@
 const $ = id => document.getElementById(id);
-const root = document.documentElement;
-const theme = $('theme');
-function themeLabel() {
-  const title = root.dataset.theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
-  theme.setAttribute('aria-label', title);
-  theme.title = title;
+function initTheme() {
+  const root = document.documentElement;
+  const button = $('theme');
+  const system = window.matchMedia?.('(prefers-color-scheme: dark)');
+  const key = 'wl-theme';
+  let choice;
+
+  function apply() {
+    const dark = choice === 'dark' || (choice !== 'light' && system?.matches);
+    root.dataset.theme = dark ? 'dark' : 'light';
+    button.title = dark ? 'Switch to light theme' : 'Switch to dark theme';
+    button.setAttribute('aria-label', button.title);
+  }
+
+  function restore() {
+    try { choice = localStorage.getItem(key); } catch {}
+    apply();
+  }
+
+  restore();
+  button.addEventListener('click', () => {
+    choice = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem(key, choice); } catch {}
+    apply();
+  });
+  system?.addEventListener?.('change', apply);
+  window.addEventListener('storage', event => {
+    if (event.key === key || event.key === null) restore();
+  });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) restore();
+  });
 }
-themeLabel();
-theme.addEventListener('click', () => {
-  root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
-  try { localStorage.setItem('wl-theme', root.dataset.theme); } catch {}
-  themeLabel();
-});
+initTheme();
 
 const contact = document.querySelector('nav a[href="#contact"]');
 if (contact) {
