@@ -117,14 +117,16 @@ body a:hover, .actions button:hover { text-decoration-color: currentColor }
 #view-graph { width: 100%; display: block; cursor: zoom-in }
 #view-graph::after { content: ''; position: absolute; inset: 0 }
 .graph { display: block; width: 100%; overflow: visible; aspect-ratio: 1 }
-.edge { fill: none; stroke: var(--edge); stroke-width: .87; opacity: .56 }
-.edge.tie, .edge.cross, .edge.target { opacity: .28 }
-.edge.pair { stroke: var(--target); opacity: .9; stroke-width: 1.45 }
-.vertex { fill: var(--node); stroke: var(--paper); stroke-width: 1.1 }
-.vertex.v0,.vertex.v5 { fill: var(--outer) }
-.vertex.v2,.vertex.v7 { fill: var(--inner) }
-.vertex.goal { fill: var(--target) }
-#view-graph:hover .edge.layer { opacity: .72 }
+.edge { fill:none; stroke:var(--edge); stroke-width:.9; opacity:.50 }
+.edge.source { stroke-width:.96; opacity:.56 }
+.edge.tie { stroke-width:1; opacity:.48 }
+.edge.cross { stroke-width:.81; opacity:.36 }
+.edge.target { stroke-width:1.04; opacity:.66 }
+.edge.pair { stroke:var(--target); opacity:1; stroke-width:1.85 }
+.vertex { fill:var(--node); stroke:var(--paper); stroke-width:1.15 }
+.vertex.origin { fill:var(--outer) }
+.vertex.goal { fill:var(--target) }
+#view-graph:hover .edge.layer { opacity:.62 }
 figcaption { margin-top: .65rem; color: var(--quiet); font: 400 1rem/1.35 var(--serif) }
 figcaption i { margin-right: .12em }
 figcaption .icon { display:inline-block; width:.93rem; height:.93rem; vertical-align: -.1em; margin-left: .3em }
@@ -178,11 +180,11 @@ dialog h2 { font-size: 1.88rem; padding-right: 1.25rem; margin-bottom: .95rem }
 pre { margin-top: 1.25rem; padding: 1rem; background: var(--highlight); color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; font: .84rem/1.6 var(--mono) }
 [role="status"] { font-size: .86rem; color: var(--quiet) }
 #bib-status:not(:empty) { margin-top: .6rem }
-#graph-dialog { width: min(92vw,54rem) }
-.explorer { display: grid; grid-template-columns: 50% 1fr; gap: 2.3rem; align-items: center }
+#graph-dialog { width: min(94vw,64rem) }
+.explorer { display: grid; grid-template-columns: 54% minmax(0,1fr); gap: 2.3rem; align-items: center }
 .explorer h2 { margin-bottom: .42rem }
 .graph-properties { font: 400 1.08rem/1.35 var(--serif); color: var(--quiet); margin-bottom: .88rem }
-.choices { display: flex; justify-content: space-between; border-bottom: 1px solid var(--hair); gap: .55rem }
+.choices { display: flex; justify-content: space-between; border-bottom: 1px solid var(--hair); gap: .36rem; flex-wrap:wrap }
 .choices button { font-size: .89rem; font-weight: 490; padding: .7rem 0; color: var(--quiet); border-bottom: 2px solid transparent }
 .choices button[aria-pressed="true"],.choices button:hover { color: var(--accent); border-color: var(--accent) }
 .explanation { margin-top: 1.05rem; min-height: 8.6rem }
@@ -192,18 +194,25 @@ pre { margin-top: 1.25rem; padding: 1rem; background: var(--highlight); color: v
 .layer-select { display:flex; align-items:center; gap:1.15rem; margin-bottom:.55rem }
 .layer-select label { font-size:.9rem; font-weight:510; font-variant-numeric:tabular-nums }
 .layer-select input { margin:0; flex:1; min-width:0; height:2rem; cursor:pointer; accent-color:var(--accent) }
-.layer-trace { display:none; fill:none; stroke:var(--target); stroke-opacity:.82; stroke-width:1.25 }
-.explorer[data-mode="layers"] .layer-trace.selected { display:block }
-.explorer[data-mode="layers"] .edge { opacity:.075 }
-.explorer[data-mode="layers"] .vertex:not(.selected) { opacity:.28 }
-.explorer[data-mode="layers"] .vertex.selected { fill:var(--target); r:6px }
-.graph-label { display:none; fill:var(--ink); font: italic 600 17px var(--serif); text-anchor:middle; paint-order:stroke; stroke:var(--paper); stroke-width:4; stroke-linejoin:round }
-.explorer[data-mode="targets"] .graph-label { display:block }
-.explorer :is(.edge,.vertex) { transition: opacity .25s, stroke .25s, fill .25s }
-.explorer[data-mode="sources"] .edge:not(.source), .explorer[data-mode="targets"] .edge:not(.target,.pair) { opacity:.075 }
-.explorer[data-mode="sources"] .vertex:not(.origin), .explorer[data-mode="targets"] .vertex:not(.goal) { opacity:.28 }
-.explorer[data-mode="sources"] .origin, .explorer[data-mode="targets"] .goal { fill:var(--target); r:6px }
-.explorer[data-mode="sources"] .source, .explorer[data-mode="targets"] .target { stroke:var(--target); opacity:.75; stroke-width:1.3px }
+.graph-label { display:none; fill:var(--ink); font:italic 560 16px var(--serif); text-anchor:middle }
+.explorer :is(.edge,.vertex) { transition:opacity .2s, stroke .2s, fill .2s }
+.explorer:is([data-mode="targets"],[data-mode="lanes"]) .graph-label { display:block }
+.explorer:not([data-mode="all"]) .edge { opacity:.08 }
+.explorer:not([data-mode="all"]) .vertex { opacity:.23 }
+.explorer[data-mode="sources"] .origin,
+.explorer[data-mode="layers"] .vertex.selected,
+.explorer[data-mode="lanes"] .vertex.traced,
+.explorer[data-mode="targets"] .goal { opacity:1; fill:var(--target); r:6px }
+.explorer[data-mode="sources"] .source,
+.explorer[data-mode="layers"] .edge.selected,
+.explorer[data-mode="targets"] .target,
+.explorer[data-mode="targets"] .pair,
+.explorer[data-mode="lanes"] .edge.traced { stroke:var(--target); opacity:.82; stroke-width:1.22 }
+.explorer[data-mode="targets"] .pair,
+.explorer[data-mode="lanes"] .tie.traced { opacity:1; stroke-width:2 }
+.explorer[data-mode="lanes"] .vertex.linked,
+.explorer[data-mode="targets"] .site[data-layer="9"] { opacity:1 }
+.explorer[data-mode="lanes"] .edge.traced:not(.tie) { stroke:var(--node); opacity:.75 }
 
 @media (max-width: 1030px) {
   .frame { width: 88% }
@@ -239,7 +248,7 @@ pre { margin-top: 1.25rem; padding: 1rem; background: var(--highlight); color: v
   .spread p { font-size: 1rem; line-height: 1.65 }
   .contact { gap: .62rem }
   .explorer { grid-template-columns: 1fr; gap: 1.25rem }
-  .explorer .graph { width: min(95%,32vh); margin: 0 auto }
+  .explorer .graph { width: min(100%,40vh); margin: 0 auto }
   .explorer h2 { margin: 0 0 .25rem }
   .graph-properties { margin-bottom:.36rem }
   .explanation { min-height: 0; margin:.9rem 0 .5rem }
@@ -273,11 +282,22 @@ pre { margin-top: 1.25rem; padding: 1rem; background: var(--highlight); color: v
   .frame { width: 90% }
   nav { gap: .78rem }
   .brand { width: 1.94rem }
-  .choices { gap: .35rem }
-  .choices button { font-size: .785rem }
+  .choices { gap: .26rem }
+  .choices button { font-size: .76rem }
   .actions a,.actions button { font-size: .84rem }
   .actions { gap: 0 .63rem }
   .graph-links { gap: 0 .7rem }
+}
+@media (min-width:761px) and (max-width:900px) {
+  .explorer { grid-template-columns: 45% minmax(0,1fr); gap:1.25rem }
+  .choices button { font-size:.8rem }
+}
+@media (max-width:350px) {
+  .choices { column-gap:.18rem; row-gap:0 }
+  .choices button { padding:.5rem 0 }
+}
+@media (max-width:309px) {
+  .choices { justify-content:center; column-gap:1.55rem }
 }
 @media (prefers-reduced-motion: reduce) {
   :root { scroll-behavior: auto }
@@ -287,7 +307,7 @@ pre { margin-top: 1.25rem; padding: 1rem; background: var(--highlight); color: v
   :root, :root[data-theme="dark"] { color-scheme:light; --paper:white; --ink:black; --text:#222; --quiet:#333; --accent:#173772; --hair:#aaa }
   .frame { width: 100% }
   .masthead,button,figcaption .icon,details,footer, .spread .actions button { display: none }
-  #view-graph { display:block }
+  #view-graph { display:block; --edge:#2858c9; --node:#1442ab; --outer:#12368b; --target:#dc572d }
   .intro { grid-template-columns: 65% 32%; gap: 3%; padding-top: 0 }
   h1 { font-size: 30pt }
   article,.spread { display:block; break-inside:avoid }

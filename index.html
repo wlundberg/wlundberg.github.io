@@ -13,10 +13,10 @@
   <meta property="og:description" content="Graph theory, combinatorics and formal proofs in Lean 4.">
   <link rel="icon" href="assets/mark.svg?v=2" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
   <script>try { if (localStorage.getItem('wl-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch {}</script>
-  <script defer src="graph.js?v=2"></script>
-  <script defer src="site.js?v=3"></script>
+  <script defer src="graph.js?v=3"></script>
+  <script defer src="site.js?v=4"></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -129,7 +129,7 @@
     <div class="dialog-body">
       <button type="button" class="icon-btn close" aria-label="Close graph" autofocus><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button>
       <div class="explorer" data-mode="all">
-        <svg class="graph" role="img" viewBox="-192 -192 384 384" aria-label="The 92-vertex counterexample with two adjacent targets"></svg>
+        <svg class="graph" role="img" viewBox="-192 -192 384 384" aria-label="Graph J9. Nine sources in the upper right, nine layers clockwise, and two adjacent targets in the center."></svg>
         <div>
           <h2 id="graph-title">The graph <i>J<sub>9</sub></i></h2>
           <p class="graph-properties">92 vertices, 493 edges, diameter&nbsp;10</p>
@@ -137,10 +137,11 @@
             <button type="button" data-mode="all" aria-pressed="true">Overview</button>
             <button type="button" data-mode="sources" aria-pressed="false">Sources</button>
             <button type="button" data-mode="layers" aria-pressed="false">Layers</button>
+            <button type="button" data-mode="lanes" aria-pressed="false">Lanes</button>
             <button type="button" data-mode="targets" aria-pressed="false">Targets</button>
           </div>
           <div class="explanation" aria-live="polite">
-            <p data-part="all">Nine intermediate layers connect the nine sources to the two orange targets. Each layer follows a spiral in this drawing.</p>
+            <p data-part="all">The nine larger blue dots on the upper right spoke are the sources. Follow the nine layers clockwise. The last layer connects to the two orange targets in the center.</p>
             <p data-part="sources" hidden>Each of the nine highlighted sources starts with 240 pebbles. The other vertices are empty. That gives 2,160 pebbles in total.</p>
             <div data-part="layers" hidden>
               <div class="layer-select">
@@ -148,6 +149,13 @@
                 <input type="range" id="layer" min="1" max="9" value="1" step="1">
               </div>
               <p>Each of the nine vertices in this layer is connected to all eight others.</p>
+            </div>
+            <div data-part="lanes" hidden>
+              <div class="layer-select">
+                <label for="track">Lane <span id="track-name">P₀</span></label>
+                <input type="range" id="track" min="0" max="8" value="0" step="1">
+              </div>
+              <p id="track-description"></p>
             </div>
             <p data-part="targets" hidden>The goal is to put one pebble on <i>X</i> and one on <i>Y</i> at the same time. With 240 pebbles on each source, no sequence of moves can reach this goal.</p>
           </div>

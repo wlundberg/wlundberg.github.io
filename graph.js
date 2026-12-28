@@ -23,40 +23,76 @@ function makeGraph() {
   return edges;
 }
 
+/* Each spoke is a complete graph on nine vertices. Starting at the upper
+   right, read clockwise from the sources to layers 1 through 9. */
+const laneOrder = [6,0,3,7,1,4,8,2,5]; // P_i, X_i, Y_i from the center out
 function drawGraph(svg) {
-  const points = Array.from({length:90}, (_,i) => {
-    const j = i % 9;
-    const r = 180 - j * 13.4;
-    const t = Math.floor(i/9) * Math.PI/5 + j * 0.354 - Math.PI/2;
-    return [(Math.cos(t)*r).toFixed(2), (Math.sin(t)*r).toFixed(2)];
+  // Display order only. The graph and its vertex IDs above stay unchanged.
+  const sourceOrder = [7,8,5,4,2,6,0,1,3];
+  const slot = v => (v < 9 ? sourceOrder : laneOrder).indexOf(v % 9);
+  const points = Array.from({length:90}, (_,v) => {
+    const theta = (Math.floor(v / 9) - 9) * Math.PI / 5;
+    const r = 52 + 16 * slot(v);
+    return [r * Math.sin(theta), -r * Math.cos(theta)];
   });
-  points.push([-13,0],[13,0]);
-  const paths = {tie:[], layer:[], source:[], cross:[], target:[], pair:[]};
-  // Keep the overview as one drawing. Only the larger figure has layer controls.
+  points.push([-14,0], [14,0]);
+  const xy = ([x,y]) => x.toFixed(3) + ' ' + y.toFixed(3);
+  const tangent = ([x,y], k) => xy([x - k*y, y + k*x]);
+  const sweep = 4/3 * Math.tan(Math.PI/20); // circular 36-degree Bézier segment
+  function route(a,b,group) {
+    const p = points[a], q = points[b];
+    let segment = 'L';
+    if (group === 'tie' || group === 'cross') {
+      segment = 'C' + tangent(p,sweep) + ' ' + tangent(q,-sweep) + ' ';
+    } else if (group === 'target') {
+      // Fan out the six connections to each target in radial order.
+      const i = slot(a), side = b === 90 ? -1 : 1;
+      const rank = 2 * Math.floor(i/3) + Number(i % 3 !== 0);
+      segment = 'C' + tangent(p,side * (.265 - .016*rank)) + ' ' +
+        xy([side * 4 * rank, -25]) + ' ';
+    } else if (group === 'source' || group === 'layer') {
+      const span = slot(b) - slot(a);
+      if (Math.abs(span) > 1) {
+        const k = (group === 'source' ? -1 : 1) * Math.sign(span) * (.4 + .036*Math.abs(span));
+        segment = 'Q' + xy([(p[0]+q[0])/2 - k*(q[1]-p[1]),
+                            (p[1]+q[1])/2 + k*(q[0]-p[0])]) + ' ';
+      }
+    }
+    return 'M' + xy(p) + segment + xy(q);
+  }
+  // Draw each edge once. Batch by highlight group in the interactive view.
   const detailed = !!svg.closest('.explorer');
-  const layerLines = Array.from({length: 9}, () => []);
+  const paths = new Map();
+  const ends = Array.from({length:92}, () => []);
   for (const [a,b] of makeGraph()) {
-    const set = a >= 90 ? 'pair' : b >= 90 ? 'target' : b < 9 ? 'source' :
+    const group = a >= 90 ? 'pair' : b >= 90 ? 'target' : b < 9 ? 'source' :
       a < 9 ? 'cross' : Math.floor(a/9) === Math.floor(b/9) ? 'layer' : 'tie';
-    const line = 'M'+points[a].join(' ')+'L'+points[b].join(' ');
-    paths[set].push(line);
-    if (detailed && set === 'layer') layerLines[Math.floor(a/9)-1].push(line);
+    let data = '';
+    if (detailed && group === 'layer') data = ' data-layer="' + Math.floor(a/9) + '"';
+    if (detailed && ['cross','tie','target'].includes(group)) {
+      const track = (group === 'cross' ? b : a) % 9;
+      data = ' data-track="' + track + '"';
+      if (group === 'cross') ends[a].push(track);
+      if (group === 'target') ends[b].push(track);
+    }
+    const key = 'class="edge ' + group + '"' + data;
+    if (!paths.has(key)) paths.set(key,[]);
+    paths.get(key).push(route(a,b,group));
   }
-  const lines = Object.entries(paths).map(([key,parts]) =>
-    '<path class="edge '+key+'" d="'+parts.join('')+'"/>');
-  if (detailed) {
-    layerLines.forEach((parts,i) => lines.push(
-      '<path class="layer-trace" data-layer="'+(i+1)+'" d="'+parts.join('')+'"/>'));
-  }
-  const nodes = points.map(([cx,cy],i) => {
+  const lines = Array.from(paths, ([attrs,parts]) =>
+    '<path ' + attrs + ' d="' + parts.join('') + '"/>');
+  const nodes = points.map((point,i) => {
     const type = i >= 90 ? 'goal' : i < 9 ? 'origin' : 'site';
-    const j = i % 9;
-    const r = i >= 90 ? 5.35 : [4.85,3.8,3.35,3.8,3.25,3.75,3.55,3.35,3.9][j];
-    const layer = detailed && type === 'site' ? ' data-layer="'+Math.floor(i/9)+'"' : '';
-    return '<circle class="vertex '+type+' v'+j+'"'+layer+' cx="'+cx+'" cy="'+cy+'" r="'+r+'"/>';
+    const r = i >= 90 ? 6.25 : i < 9 ? 5.15 : 4.25;
+    const [cx,cy] = xy(point).split(' ');
+    let data = '';
+    if (detailed) data = type === 'site'
+      ? ' data-layer="' + Math.floor(i/9) + '" data-track="' + (i%9) + '"'
+      : ' data-ends="' + ends[i].join(' ') + '"';
+    return '<circle class="vertex '+type+'"'+data+' cx="'+cx+'" cy="'+cy+'" r="'+r+'"/>';
   });
   const labels = !detailed ? [] : ['X', 'Y'].map((name, i) =>
-    '<text aria-hidden="true" class="graph-label" x="'+points[90+i][0]+'" y="-12">'+name+'</text>');
+    '<text aria-hidden="true" class="graph-label" x="'+points[90+i][0]+'" y="24">'+name+'</text>');
   svg.innerHTML = lines.join('') + nodes.join('') + labels.join('');
 }
 if (typeof document !== 'undefined') document.querySelectorAll('.graph').forEach(drawGraph);
