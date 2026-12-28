@@ -134,14 +134,20 @@ body a:hover, .actions button:hover { text-decoration-color: currentColor }
 #view-graph { width: 100%; display: block; cursor: zoom-in }
 #view-graph::after { content: ''; position: absolute; inset: 0 }
 .graph { display: block; width: 100%; overflow: visible; aspect-ratio: 1 }
-.edge { fill:none; stroke:var(--edge); stroke-width:.92; opacity:.44 }
-.edge.source { stroke:var(--source); stroke-width:1; opacity:.69 }
-.edge.tie { stroke-width:.98; opacity:.39 }
-.edge.cross { stroke-width:.84; opacity:.245 }
-.edge.target { stroke-width:1.02; opacity:.50 }
-.edge.pair { stroke:var(--target); opacity:.98; stroke-width:1.85 }
-.vertex { fill:var(--node); stroke:var(--paper); stroke-width:1.15 }
-.vertex.origin { fill:var(--paper); stroke:var(--source); stroke-width:1.95; r:4.7px }
+.edge {
+  fill:none; stroke:var(--edge); opacity:.44;
+  stroke-width:calc(var(--line-weight,.92) * var(--edge-unit,1px))
+}
+.edge.source { stroke:var(--source); --line-weight:1; opacity:.69 }
+.edge.tie { --line-weight:.98; opacity:.39 }
+.edge.cross { --line-weight:.84; opacity:.245 }
+.edge.target { --line-weight:1.02; opacity:.50 }
+.edge.pair { stroke:var(--target); opacity:.98; --line-weight:1.85 }
+.vertex {
+  fill:var(--node); stroke:var(--paper);
+  stroke-width:calc(var(--rim-weight,1.15) * var(--rim-unit,1px))
+}
+.vertex.origin { fill:var(--paper); stroke:var(--source); --rim-weight:1.95; r:4.7px }
 .vertex.site { r:4.25px }
 .vertex.goal { fill:var(--target); r:6.4px }
 #view-graph:hover .edge.layer { opacity:.54 }
@@ -161,9 +167,9 @@ figcaption .icon { display: inline-block }
 #view-graph:is(:hover,:focus-visible) + figcaption .explore-label {
   text-decoration: underline; text-underline-offset: .22em;
 }
-#view-graph:focus-visible { outline:none }
+#view-graph:focus { outline:none }
 #view-graph:focus-visible + figcaption .explore-label {
-  outline:2px solid var(--accent); outline-offset:4px; border-radius:2px;
+  text-decoration-thickness:2px;
 }
 @container (max-width: 16.5rem) {
   .graph-caption { font-size: .875rem }
@@ -282,11 +288,18 @@ pre { margin-top: 1.25rem; padding: 1rem; background: var(--highlight); color: v
 .rotation-tools button:hover { text-decoration:underline; text-underline-offset:.2em }
 .explorer[data-layout="flat"] .rotation-tools { visibility:hidden }
 .layout-switch[hidden] + .rotation-tools { display:none }
-.explorer .graph[tabindex] { touch-action:none; cursor:grab }
-.explorer .graph:not([tabindex]):focus, .explorer .graph[data-pointer-focus]:focus { outline:none }
+.explorer .graph[tabindex] { touch-action:none; cursor:grab; shape-rendering:geometricPrecision }
+/* Indicate keyboard focus at the controls without framing the drawing. */
+.explorer :is(.graph,button):focus { outline:none }
+.explorer .graph:focus-visible:not([data-pointer-focus]) ~ .rotation-tools #rotate-hint,
+.explorer button:focus-visible {
+  text-decoration:underline 2px; text-underline-offset:.25em;
+  text-decoration-skip-ink:none;
+}
+.explorer .graph:focus-visible:not([data-pointer-focus]) ~ .rotation-tools #rotate-hint { color:var(--accent) }
 .explorer .graph[tabindex]:active { cursor:grabbing }
 .graph[tabindex] .arm-label, .graph[data-moving] .arm-label { display:none }
-.graph[tabindex] .graph-label { paint-order:stroke; stroke:var(--paper); stroke-width:3px }
+.graph[tabindex] .graph-label { paint-order:stroke; stroke:var(--paper); stroke-width:calc(3 * var(--rim-unit,1px)) }
 #site-light { --sphere:var(--node) }
 #goal-light { --sphere:var(--target) }
 :is(#site-light,#goal-light) stop:first-child { stop-color:color-mix(in srgb,var(--sphere),white 60%) }
@@ -321,7 +334,7 @@ pre { margin-top: 1.25rem; padding: 1rem; background: var(--highlight); color: v
 .explorer:not([data-mode="all"]) .edge { opacity:.08 }
 .explorer:not([data-mode="all"]) .vertex { opacity:.3 }
 .explorer[data-mode="sources"] .origin,
-.explorer[data-mode="lanes"] .origin.linked { opacity:1; stroke-width:2.55; r:5.25px }
+.explorer[data-mode="lanes"] .origin.linked { opacity:1; --rim-weight:2.55; r:5.25px }
 .explorer[data-mode="layers"] .site.selected,
 .explorer[data-mode="lanes"] .site.traced,
 .explorer[data-mode="targets"] .site[data-layer="9"] { opacity:1; r:5.5px }
@@ -335,11 +348,11 @@ pre { margin-top: 1.25rem; padding: 1rem; background: var(--highlight); color: v
 .explorer[data-mode="sources"] .source,
 .explorer[data-mode="layers"] .edge.selected,
 .explorer[data-mode="targets"] .target,
-.explorer[data-mode="lanes"] .edge.traced { opacity:.84; stroke-width:1.32 }
+.explorer[data-mode="lanes"] .edge.traced { opacity:.84; --line-weight:1.32 }
 .explorer[data-mode="lanes"] .site.traced { fill:var(--lane) }
 .explorer[data-mode="lanes"] .edge.traced { stroke:var(--lane) }
 .explorer[data-mode="targets"] .pair,
-.explorer[data-mode="lanes"] .tie.traced { opacity:1; stroke-width:2.15 }
+.explorer[data-mode="lanes"] .tie.traced { opacity:1; --line-weight:2.15 }
 
 @media (min-width: 1031px) {
   .explorer h2 { font-size: 2.1rem }

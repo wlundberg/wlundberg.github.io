@@ -77,11 +77,11 @@
     flat: {points: flat, angles: [0, 0, 0], text: description.textContent},
     spiral: {
       points: spiral, angles: [-2.4276, 1.094, -.5], eye: 4500,
-      text: 'Each spiral arm is one layer of nine vertices.'
+      text: 'Layers 0–9 each form a spiral arm of nine vertices.'
     },
     rings: {
       points: rings, angles: [.17, 1.118, -.92], eye: 3300,
-      text: 'Each ring is one layer of nine vertices.'
+      text: 'Layers 0–9 each appear as a ring of nine vertices.'
     }
   };
   let layout = 'flat', angles = layouts.flat.angles.slice();
@@ -262,7 +262,7 @@
     } else {
       svg.setAttribute('tabindex','0');
       svg.setAttribute('aria-describedby','rotate-hint');
-      svg.setAttribute('aria-label', 'Graph J9. ' + layouts[next].text + ' The nine open circles are sources. X and Y are adjacent targets.');
+      svg.setAttribute('aria-label', 'Graph J9. ' + layouts[next].text + ' The nine open circles are sources in layer 0. X and Y are adjacent target vertices in layer 10.');
     }
     moveTo(animate);
   }
@@ -289,6 +289,16 @@
     const radius = half / zoom, limit = Math.max(0, half-radius);
     x = clamp(x, -limit, limit);
     y = clamp(y, -limit, limit);
+    // Let strokes grow more slowly than the drawing so nearby edges stay distinct.
+    if (zoom !== view.zoom) {
+      if (zoom > 1) {
+        svg.style.setProperty('--edge-unit', (1 / Math.sqrt(zoom)) + 'px');
+        svg.style.setProperty('--rim-unit', zoom ** -.4 + 'px');
+      } else {
+        svg.style.removeProperty('--edge-unit');
+        svg.style.removeProperty('--rim-unit');
+      }
+    }
     view = {zoom, x, y};
     svg.setAttribute('viewBox', [x-radius, y-radius, 2*radius, 2*radius].join(' '));
   }
@@ -392,7 +402,6 @@
     if (!held.size && Math.hypot(...pending) < .0003) stopKeys();
   }
   function rotateWithKeys(e) {
-    if (!pointers.size) svg.removeAttribute('data-pointer-focus');
     if (layout === 'flat' || e.altKey || e.ctrlKey || e.metaKey) return;
     if (['+', '=', '-'].includes(e.key)) {
       e.preventDefault();
@@ -413,7 +422,9 @@
       frame = requestAnimationFrame(update);
     }
   }
-  for (const control of [svg, switcher]) {
+  // Keep the shortcuts available after choosing a highlight or resetting.
+  // Sliders retain their native arrow and Home key behavior.
+  for (const control of [svg, switcher, explorer.querySelector('.choices'), document.getElementById('reset-view')]) {
     control.addEventListener('keydown', rotateWithKeys);
     control.addEventListener('keyup', e => held.delete(e.key));
     control.addEventListener('focusout', stopKeys);

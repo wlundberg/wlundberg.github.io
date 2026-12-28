@@ -104,7 +104,7 @@ function initExplorer(explorer) {
     for (const node of endpoints) node.classList.toggle('linked', node.dataset.ends.split(' ').includes(String(track)));
     $('track-description').textContent = 'This lane links one vertex in each of layers 1–9. ' + (kind === 'P'
       ? 'Four sources connect to its start. Its end connects to both X and Y.'
-      : 'Six sources connect to its start. Its end is adjacent to just one target, '+kind+'.');
+      : 'Six sources connect to its start. Its last vertex has just one neighbor in layer 10, '+kind+'.');
   }
   trackControl.addEventListener('input', selectTrack);
   function highlight(mode) {
