@@ -147,8 +147,25 @@ body a:hover, .actions button:hover { text-decoration-color: currentColor }
 #view-graph:hover .edge.layer { opacity:.54 }
 figcaption { margin-top: .65rem; color: var(--quiet); font: 400 1rem/1.35 var(--serif) }
 figcaption i { margin-right: .12em }
-figcaption .icon { display:inline-block; width:.93rem; height:.93rem; vertical-align: -.1em; margin-left: .3em }
+figcaption .icon { display: inline-block }
 #view-graph:is(:hover,:focus-visible) + figcaption { color:var(--accent) }
+.intro .hero-figure { container-type: inline-size }
+.graph-caption {
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap;
+  gap: .25rem .75rem; min-height: 1.35rem;
+}
+.explore-label {
+  display: inline-flex; align-items: center; align-self: flex-start; gap: .25rem;
+  color: var(--accent); font: 490 .9rem/1 var(--sans);
+}
+.explore-label .icon { width: 1.12rem; height: 1.12rem }
+#view-graph:is(:hover,:focus-visible) + figcaption .explore-label {
+  text-decoration: underline; text-underline-offset: .22em;
+}
+@container (max-width: 16.5rem) {
+  .graph-caption { font-size: .875rem; column-gap: .5rem }
+  .explore-label { font-size: .85rem }
+}
 sub { font-size: .7em; line-height: 0 }
 
 .spread {
@@ -407,7 +424,7 @@ pre { margin-top: 1.25rem; padding: 1rem; background: var(--highlight); color: v
 @media print {
   :root, :root[data-theme="dark"] { color-scheme:light; --paper:white; --ink:black; --text:#222; --quiet:#333; --accent:#173772; --hair:#aaa }
   .frame { width: 100% }
-  .masthead,button,figcaption .icon,details,footer,.spread .actions button,.email-line button,
+  .masthead,button,figcaption .icon,.explore-label,details,footer,.spread .actions button,.email-line button,
   .section-label a,.works .icon { display: none }
   body:not(.paper) .masthead { display:block; min-height:0; padding:0 0 1rem; margin-bottom:1.75rem }
   .brand { font-size:18pt }

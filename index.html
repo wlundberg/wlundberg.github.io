@@ -24,7 +24,7 @@
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="stylesheet" href="style.css?v=14">
   <script defer src="graph.js?v=4"></script>
   <script defer src="site.js?v=9"></script>
   <script type="application/ld+json">
@@ -95,12 +95,15 @@
         </div>
       </div>
       <figure class="hero-figure">
-        <button type="button" id="view-graph" aria-haspopup="dialog" aria-label="Explore the graph with 92 vertices" title="Explore the counterexample">
+        <button type="button" id="view-graph" aria-haspopup="dialog" aria-controls="graph-dialog" aria-label="Explore the graph J9 with 92 vertices and 493 edges" title="Explore the counterexample">
           <svg class="graph" viewBox="-192 -192 384 384" role="img" aria-label="Graph J9. Open circles mark the nine sources. The two orange vertices are the targets."></svg>
         </button>
-        <figcaption>
-          <i>J<sub>9</sub></i> (92 vertices, 493 edges)
-          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m15.7 15.7 5 5M7.5 10.5h6M10.5 7.5v6"/></svg>
+        <figcaption class="graph-caption">
+          <span><i>J<sub>9</sub></i> (92 vertices, 493 edges)</span>
+          <span class="explore-label">
+            <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m15.7 15.7 5 5M7.5 10.5h6M10.5 7.5v6"/></svg>
+            Explore
+          </span>
         </figcaption>
       </figure>
     </div>
