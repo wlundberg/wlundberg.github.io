@@ -14,19 +14,19 @@
   <meta property="og:description" content="William Lundberg’s 92-vertex counterexample, with interactive figures and the formal proof in Lean 4.">
   <meta name="citation_title" content="A counterexample to the target pebbling conjecture">
   <meta name="citation_author" content="William Lundberg">
-  <meta name="citation_publication_date" content="2026/12/26">
+  <meta name="citation_publication_date" content="2026/12/28">
   <meta name="citation_language" content="en">
   <meta name="citation_technical_report_institution" content="Hexagon">
-  <meta name="citation_technical_report_number" content="hexagon:2612.08613v1">
-  <meta name="citation_pdf_url" content="https://wlundberg.github.io/target-pebbling-conjecture/lundberg-target-pebbling-v1.pdf">
+  <meta name="citation_technical_report_number" content="hexagon:2612.08613v2">
+  <meta name="citation_pdf_url" content="https://wlundberg.github.io/target-pebbling-conjecture/lundberg-target-pebbling-v2.pdf">
   <meta name="citation_abstract_html_url" content="https://wlundberg.github.io/target-pebbling-conjecture/">
   <link rel="icon" href="../assets/mark.svg?v=3" type="image/svg+xml">
   <link rel="preload" href="../assets/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="../style.css?v=7">
-  <link rel="stylesheet" href="paper.css">
+  <link rel="stylesheet" href="../style.css?v=9">
+  <link rel="stylesheet" href="paper.css?v=2">
   <script>try { if (localStorage.getItem('wl-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch {}</script>
   <script defer src="../graph.js?v=4"></script>
-  <script defer src="../site.js?v=6"></script>
+  <script defer src="../site.js?v=7"></script>
   <script defer src="coverage.js"></script>
   <script type="application/ld+json">
   {
@@ -35,12 +35,14 @@
     "headline": "A counterexample to the target pebbling conjecture",
     "author": {"@type": "Person", "name": "William Lundberg", "url": "https://wlundberg.github.io/", "sameAs": "https://orcid.org/0009-0006-9220-1484"},
     "datePublished": "2026-12-26",
+    "dateModified": "2026-12-28",
+    "version": "2",
     "creativeWorkStatus": "Preprint",
-    "identifier": "hexagon:2612.08613v1",
+    "identifier": "hexagon:2612.08613v2",
     "inLanguage": "en",
     "url": "https://wlundberg.github.io/target-pebbling-conjecture/",
-    "sameAs": "https://hexagonmath.org/2612.08613v1",
-    "encoding": {"@type": "MediaObject", "contentUrl": "https://wlundberg.github.io/target-pebbling-conjecture/lundberg-target-pebbling-v1.pdf", "encodingFormat": "application/pdf"},
+    "sameAs": "https://hexagonmath.org/2612.08613v2",
+    "encoding": {"@type": "MediaObject", "contentUrl": "https://wlundberg.github.io/target-pebbling-conjecture/lundberg-target-pebbling-v2.pdf", "encodingFormat": "application/pdf"},
     "subjectOf": {"@type": "SoftwareSourceCode", "name": "Lean 4 formalization", "codeRepository": "https://github.com/wlundberg/target-pebbling-lean4"}
   }
   </script>
@@ -79,11 +81,11 @@
           <h1 id="paper-title">A counterexample to the target pebbling conjecture</h1>
           <div class="byline">
             <a href="../">William Lundberg</a>
-            <span>Preprint, <time datetime="2026-12-26">26 December 2026</time></span>
+            <span>Preprint · <a class="revision-link" href="#versions" aria-label="Version 2, see version history">Version 2</a> · <time datetime="2026-12-28">28 December 2026</time></span>
           </div>
           <p class="lead">On the graph <i>J<sub>9</sub></i>, it is harder to deliver one pebble to each of two particular vertices than to deliver two pebbles to any single vertex.</p>
           <div class="paper-links">
-            <a class="pdf-link" href="https://wlundberg.github.io/target-pebbling-conjecture/lundberg-target-pebbling-v1.pdf">
+            <a class="pdf-link" href="lundberg-target-pebbling-v2.pdf">
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2.5H6A1.5 1.5 0 0 0 4.5 4v16A1.5 1.5 0 0 0 6 21.5h12a1.5 1.5 0 0 0 1.5-1.5V8.5zM13.5 2.5v6h6M8.5 13h7m-7 4h5"/></svg>
               Paper (PDF)
             </a>
@@ -99,7 +101,7 @@
         </div>
         <figure class="hero-figure">
           <button type="button" id="view-graph" aria-haspopup="dialog" aria-label="Explore the graph J9 with 92 vertices">
-            <svg class="graph" viewBox="-192 -192 384 384" role="img" aria-label="Graph J9. The two orange vertices in the center are the targets."></svg>
+            <svg class="graph" viewBox="-192 -192 384 384" role="img" aria-label="Graph J9. Open circles mark the nine sources. The two orange vertices are the targets."></svg>
           </button>
           <figcaption>
             <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg>
@@ -111,15 +113,15 @@
       <section class="spread" aria-labelledby="abstract">
         <div class="marginal">
           <h2 id="abstract">Abstract</h2>
-          <a href="https://hexagonmath.org/2612.08613v1">Hexagon 2612.08613v1 <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+          <a href="https://hexagonmath.org/2612.08613v2">Hexagon 2612.08613v2 <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
         </div>
-        <p class="abstract">Herscovici, Hester, and Hurlbert conjectured that among all pebbling targets of a given positive size on a connected graph, the maximum pebbling number is attained by a target supported on one vertex. We disprove this conjecture and its strong form. Our smallest example has 92 vertices, 493 edges and diameter 10. Every configuration of 2,159 pebbles can deliver two pebbles to any prescribed vertex, yet a configuration of 2,160 pebbles cannot deliver one pebble to each of two specified vertices simultaneously. We give three infinite families of counterexamples. In the nine-source family the additive gap grows at least exponentially in the diameter, and the lower limit of the ratio of the split and stacked thresholds is at least 18/17. We formalize these results in Lean&nbsp;4.</p>
+        <p class="abstract">Herscovici, Hester, and Hurlbert conjectured that among all pebbling targets of a given positive size on a connected graph, the maximum pebbling number is attained by a target supported on one vertex. We disprove this conjecture and its strong form. The smallest example in this paper has 92 vertices, 493 edges and diameter 10. Every configuration of 2,159 pebbles can deliver two pebbles to any prescribed vertex, yet a configuration of 2,160 pebbles cannot deliver one pebble to each of two specified vertices simultaneously. We give three infinite families of counterexamples. In the nine-source family the additive gap grows at least exponentially in the diameter, and the lower limit of the ratio of the split and stacked thresholds is at least 18/17. We formalize these results in Lean&nbsp;4.</p>
       </section>
 
       <section class="spread" id="proof" aria-labelledby="proof-heading">
         <div class="marginal">
           <h2 id="proof-heading">Proof idea</h2>
-          <a href="https://wlundberg.github.io/target-pebbling-conjecture/lundberg-target-pebbling-v1.pdf#page=15">Section 6.2 <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+          <a href="lundberg-target-pebbling-v2.pdf#page=15">Section 6.2 <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
         </div>
         <div class="reading">
           <p>A pebbling move takes two pebbles from one vertex and puts one on a neighbor. The <a href="https://arxiv.org/abs/0905.3949">2009 conjecture</a> asks whether, for a fixed number of pebbles to deliver, some single destination is always at least as hard as any split target.</p>
@@ -154,7 +156,7 @@
           <p>Give each pebble at the intersection <i>s</i> weight 1 and every other source pebble weight 2. The total starting weight is</p>
           <p class="equation">240 × (1 + 8 × 2) = 4,080.</p>
           <p>The proof assigns weights to the remaining vertices so that no move can increase the total. Each final move consumes two pebbles weighing 1,024 each. The two deliveries use disjoint sets of starting pebbles, so together they require at least 4,096 units of weight. The starting position falls short by 16.</p>
-          <p>For a single destination, a separate argument groups pebbles into pairs and, in some cases, groups of four. It shows that every placement of 2,159 pebbles can deliver two to any one vertex. Yet the 2,160 pebbles above cannot reach both destinations at once. This is the counterexample in <a href="https://wlundberg.github.io/target-pebbling-conjecture/lundberg-target-pebbling-v1.pdf#page=17">Corollary 6.6</a>.</p>
+          <p>For a single destination, a separate argument groups pebbles into pairs and, in some cases, groups of four. It shows that every placement of 2,159 pebbles can deliver two to any one vertex. Yet the 2,160 pebbles above cannot reach both destinations at once. This is the counterexample in <a href="lundberg-target-pebbling-v2.pdf#page=17">Corollary 6.6</a>.</p>
         </div>
       </section>
 
@@ -172,6 +174,36 @@
           <p class="author-note">I initiated and directed this research, with assistance from AI tools in developing the counterexample and its proof. I take full responsibility for the paper and its supplementary materials.</p>
         </div>
       </section>
+
+      <section class="spread" id="versions" aria-labelledby="versions-heading">
+        <div class="marginal"><h2 id="versions-heading">Version history</h2></div>
+        <ol class="revisions" reversed role="list">
+          <li>
+            <div class="revision">
+              <h3>Version 2</h3>
+              <time datetime="2026-12-28">28 December 2026</time>
+              <div class="actions">
+                <a href="lundberg-target-pebbling-v2.pdf" aria-label="PDF, version 2, 19 pages">PDF</a>
+                <a href="https://hexagonmath.org/2612.08613v2" aria-label="Hexagon, version 2">Hexagon</a>
+                <a href="../lundberg-2026.bib" download aria-label="Download BibTeX, version 2">BibTeX</a>
+              </div>
+            </div>
+            <p><a class="in-text" href="lundberg-target-pebbling-v2.pdf#page=17">Figure 5</a> shows all 92 vertices and 493 edges of <i>J<sub>9</sub></i>. This revision clarifies the construction and the delivery argument. The results and numerical bounds are unchanged.</p>
+          </li>
+          <li>
+            <div class="revision">
+              <h3>Version 1</h3>
+              <time datetime="2026-12-26">26 December 2026</time>
+              <div class="actions">
+                <a href="lundberg-target-pebbling-v1.pdf" aria-label="PDF, version 1, 18 pages">PDF</a>
+                <a href="https://hexagonmath.org/2612.08613v1" aria-label="Hexagon, version 1">Hexagon</a>
+                <a href="../lundberg-2026-v1.bib" download aria-label="Download BibTeX, version 1">BibTeX</a>
+              </div>
+            </div>
+            <p>Original preprint.</p>
+          </li>
+        </ol>
+      </section>
     </article>
   </main>
   <footer class="frame">
@@ -182,7 +214,7 @@
     <div class="dialog-body">
       <button type="button" class="icon-btn close" aria-label="Close graph" autofocus><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button>
       <div class="explorer" data-mode="all">
-        <svg class="graph" role="img" viewBox="-192 -192 384 384" aria-label="Graph J9. Nine sources on the spiral arm starting at the top, then nine layers clockwise and two adjacent targets at the center."></svg>
+        <svg class="graph" role="img" viewBox="-216 -216 432 432" aria-label="Graph J9. Nine open circles mark the sources on the arm starting at the top. The next nine arms, numbered clockwise, are layers of nine vertices each. X and Y are adjacent targets at the center."></svg>
         <div>
           <h2 id="graph-title">The graph <i>J<sub>9</sub></i></h2>
           <p class="graph-properties">92 vertices, 493 edges, diameter&nbsp;10</p>
@@ -194,14 +226,14 @@
             <button type="button" data-mode="targets" aria-pressed="false">Targets</button>
           </div>
           <div class="explanation" aria-live="polite">
-            <p data-part="all">The spiral arm starting at the top holds the nine sources. Moving clockwise around the rim, each of the next nine arms is one layer. The last layer connects to the two orange targets.</p>
-            <p data-part="sources" hidden>Each of the nine highlighted sources starts with 240 pebbles. The other vertices are empty. That gives 2,160 pebbles in total.</p>
+            <p data-part="all">The nine sources form the arm at the top. Moving clockwise, each numbered arm is one layer. Layer&nbsp;9 connects to the orange targets, <i>X</i> and <i>Y</i>.</p>
+            <p data-part="sources" hidden>The nine open circles mark the sources in layer&nbsp;0. Each starts with 240 pebbles, giving 2,160 in total. Every other vertex starts empty.</p>
             <div data-part="layers" hidden>
               <div class="layer-select">
                 <label for="layer">Layer <span id="layer-number">1</span> of 9</label>
                 <input type="range" id="layer" min="1" max="9" value="1" step="1">
               </div>
-              <p>Each of the nine vertices in this layer is connected to all eight others.</p>
+              <p>Just as in the source layer, each of these nine vertices is connected to the other eight. All nine start empty.</p>
             </div>
             <div data-part="lanes" hidden>
               <div class="layer-select">
@@ -210,11 +242,11 @@
               </div>
               <p id="track-description"></p>
             </div>
-            <p data-part="targets" hidden>The goal is to put one pebble on <i>X</i> and one on <i>Y</i> at the same time. With 240 pebbles on each source, no sequence of moves can reach this goal.</p>
+            <p data-part="targets" hidden><i>X</i> and <i>Y</i> are the two targets. With 240 pebbles on each source and none elsewhere, no sequence of moves can put one pebble on each target at the same time.</p>
           </div>
           <div class="graph-links">
             <a href="#proof" id="read-result">How the proof works</a>
-            <a href="https://wlundberg.github.io/target-pebbling-conjecture/lundberg-target-pebbling-v1.pdf#page=17">Corollary 6.6 (PDF)</a>
+            <a href="lundberg-target-pebbling-v2.pdf#page=17">Figure 5 (PDF)</a>
           </div>
         </div>
       </div>
@@ -224,13 +256,13 @@
     <div class="dialog-body">
       <button type="button" class="icon-btn close" aria-label="Close citation" autofocus><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button>
       <h2 id="cite-title">Cite this preprint</h2>
-      <p class="reference">William Lundberg. <em>A counterexample to the target pebbling conjecture.</em> Hexagon, 26 December 2026. <a class="in-text" href="https://hexagonmath.org/2612.08613v1">2612.08613v1</a>.</p>
-      <pre id="bibtex">@misc{Lundberg2026TargetPebbling,
+      <p class="reference">William Lundberg. <em>A counterexample to the target pebbling conjecture.</em> Hexagon, 28 December 2026. <a class="in-text" href="https://hexagonmath.org/2612.08613v2">2612.08613v2</a>.</p>
+      <pre id="bibtex">@misc{Lundberg2026TargetPebblingV2,
   author = {Lundberg, William},
   title = {A counterexample to the target pebbling conjecture},
   year = {2026},
-  howpublished = {Hexagon preprint 2612.08613v1},
-  url = {https://hexagonmath.org/2612.08613v1}
+  howpublished = {Hexagon preprint 2612.08613v2},
+  url = {https://hexagonmath.org/2612.08613v2}
 }</pre>
       <div class="actions">
         <button type="button" id="copy-bib">Copy BibTeX</button>

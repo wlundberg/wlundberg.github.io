@@ -15,10 +15,10 @@
   <meta property="og:description" content="Independent researcher interested in mathematics and artificial intelligence.">
   <link rel="icon" href="assets/mark.svg?v=3" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=9">
   <script>try { if (localStorage.getItem('wl-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch {}</script>
   <script defer src="graph.js?v=4"></script>
-  <script defer src="site.js?v=6"></script>
+  <script defer src="site.js?v=7"></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -37,11 +37,13 @@
       "headline": "A counterexample to the target pebbling conjecture",
       "author": {"@type": "Person", "name": "William Lundberg", "sameAs": "https://orcid.org/0009-0006-9220-1484"},
       "datePublished": "2026-12-26",
+      "dateModified": "2026-12-28",
+      "version": "2",
       "creativeWorkStatus": "Preprint",
-      "identifier": "hexagon:2612.08613v1",
+      "identifier": "hexagon:2612.08613v2",
       "url": "https://wlundberg.github.io/target-pebbling-conjecture/",
-      "sameAs": "https://hexagonmath.org/2612.08613v1",
-      "encoding": {"@type": "MediaObject", "contentUrl": "https://wlundberg.github.io/target-pebbling-conjecture/lundberg-target-pebbling-v1.pdf", "encodingFormat": "application/pdf"},
+      "sameAs": "https://hexagonmath.org/2612.08613v2",
+      "encoding": {"@type": "MediaObject", "contentUrl": "https://wlundberg.github.io/target-pebbling-conjecture/lundberg-target-pebbling-v2.pdf", "encodingFormat": "application/pdf"},
       "isBasedOn": "https://github.com/wlundberg/target-pebbling-lean4"
     }
   }
@@ -86,7 +88,7 @@
       </div>
       <figure class="hero-figure">
         <button type="button" id="view-graph" aria-haspopup="dialog" aria-label="Explore the graph with 92 vertices" title="Explore the counterexample">
-          <svg class="graph" viewBox="-192 -192 384 384" role="img" aria-label="Graph J9. The two vertices in orange are the targets."></svg>
+          <svg class="graph" viewBox="-192 -192 384 384" role="img" aria-label="Graph J9. Open circles mark the nine sources. The two orange vertices are the targets."></svg>
         </button>
         <figcaption>
           <i>J<sub>9</sub></i> (92 vertices, 493 edges)
@@ -101,11 +103,11 @@
       </div>
       <article>
         <h3><a href="target-pebbling-conjecture/">A counterexample to the target pebbling conjecture</a></h3>
-        <div class="paper-meta">Preprint, <time datetime="2026-12-26">26 December 2026</time></div>
+        <div class="paper-meta">Preprint · <a class="revision-link" href="target-pebbling-conjecture/#versions" aria-label="Version 2, see version history">Version 2</a> · <time datetime="2026-12-28">28 December 2026</time></div>
         <p>On this 92-vertex graph, delivering one pebble to each of two specified vertices is harder than delivering two to any single vertex. This disproves the Target Conjecture and its strong form.</p>
         <div class="actions">
-          <a href="https://wlundberg.github.io/target-pebbling-conjecture/lundberg-target-pebbling-v1.pdf">Paper (PDF)</a>
-          <a href="https://hexagonmath.org/2612.08613v1">Hexagon</a>
+          <a href="target-pebbling-conjecture/lundberg-target-pebbling-v2.pdf">Paper (PDF)</a>
+          <a href="https://hexagonmath.org/2612.08613v2">Hexagon</a>
           <a href="https://github.com/wlundberg/target-pebbling-lean4">Lean 4 proofs</a>
           <button type="button" id="cite" aria-haspopup="dialog">Cite</button>
         </div>
@@ -135,7 +137,7 @@
     <div class="dialog-body">
       <button type="button" class="icon-btn close" aria-label="Close graph" autofocus><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button>
       <div class="explorer" data-mode="all">
-        <svg class="graph" role="img" viewBox="-192 -192 384 384" aria-label="Graph J9. Nine sources on the spiral arm starting at the top, then nine layers clockwise and two adjacent targets at the center."></svg>
+        <svg class="graph" role="img" viewBox="-216 -216 432 432" aria-label="Graph J9. Nine open circles mark the sources on the arm starting at the top. The next nine arms, numbered clockwise, are layers of nine vertices each. X and Y are adjacent targets at the center."></svg>
         <div>
           <h2 id="graph-title">The graph <i>J<sub>9</sub></i></h2>
           <p class="graph-properties">92 vertices, 493 edges, diameter&nbsp;10</p>
@@ -147,14 +149,14 @@
             <button type="button" data-mode="targets" aria-pressed="false">Targets</button>
           </div>
           <div class="explanation" aria-live="polite">
-            <p data-part="all">The spiral arm starting at the top holds the nine sources. Moving clockwise around the rim, each of the next nine arms is one layer. The last layer connects to the two orange targets.</p>
-            <p data-part="sources" hidden>Each of the nine highlighted sources starts with 240 pebbles. The other vertices are empty. That gives 2,160 pebbles in total.</p>
+            <p data-part="all">The nine sources form the arm at the top. Moving clockwise, each numbered arm is one layer. Layer&nbsp;9 connects to the orange targets, <i>X</i> and <i>Y</i>.</p>
+            <p data-part="sources" hidden>The nine open circles mark the sources in layer&nbsp;0. Each starts with 240 pebbles, giving 2,160 in total. Every other vertex starts empty.</p>
             <div data-part="layers" hidden>
               <div class="layer-select">
                 <label for="layer">Layer <span id="layer-number">1</span> of 9</label>
                 <input type="range" id="layer" min="1" max="9" value="1" step="1">
               </div>
-              <p>Each of the nine vertices in this layer is connected to all eight others.</p>
+              <p>Just as in the source layer, each of these nine vertices is connected to the other eight. All nine start empty.</p>
             </div>
             <div data-part="lanes" hidden>
               <div class="layer-select">
@@ -163,11 +165,11 @@
               </div>
               <p id="track-description"></p>
             </div>
-            <p data-part="targets" hidden>The goal is to put one pebble on <i>X</i> and one on <i>Y</i> at the same time. With 240 pebbles on each source, no sequence of moves can reach this goal.</p>
+            <p data-part="targets" hidden><i>X</i> and <i>Y</i> are the two targets. With 240 pebbles on each source and none elsewhere, no sequence of moves can put one pebble on each target at the same time.</p>
           </div>
           <div class="graph-links">
             <a href="#details" id="read-result">Read the result</a>
-            <a href="https://wlundberg.github.io/target-pebbling-conjecture/lundberg-target-pebbling-v1.pdf#page=17">Corollary 6.6 (PDF)</a>
+            <a href="target-pebbling-conjecture/lundberg-target-pebbling-v2.pdf#page=17">Figure 5 (PDF)</a>
           </div>
         </div>
       </div>
@@ -177,13 +179,13 @@
     <div class="dialog-body">
       <button type="button" class="icon-btn close" aria-label="Close citation" autofocus><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button>
       <h2 id="cite-title">Cite this preprint</h2>
-      <p class="reference">William Lundberg. <em>A counterexample to the target pebbling conjecture.</em> Hexagon, 26 December 2026. <a class="in-text" href="https://hexagonmath.org/2612.08613v1">2612.08613v1</a>.</p>
-      <pre id="bibtex">@misc{Lundberg2026TargetPebbling,
+      <p class="reference">William Lundberg. <em>A counterexample to the target pebbling conjecture.</em> Hexagon, 28 December 2026. <a class="in-text" href="https://hexagonmath.org/2612.08613v2">2612.08613v2</a>.</p>
+      <pre id="bibtex">@misc{Lundberg2026TargetPebblingV2,
   author = {Lundberg, William},
   title = {A counterexample to the target pebbling conjecture},
   year = {2026},
-  howpublished = {Hexagon preprint 2612.08613v1},
-  url = {https://hexagonmath.org/2612.08613v1}
+  howpublished = {Hexagon preprint 2612.08613v2},
+  url = {https://hexagonmath.org/2612.08613v2}
 }</pre>
       <div class="actions">
         <button type="button" id="copy-bib">Copy BibTeX</button>

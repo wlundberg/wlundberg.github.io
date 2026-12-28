@@ -19,11 +19,11 @@
   --hair: #d7dce5;
   --accent: #1b5096;
   --highlight: #f2f5f8;
-  --edge: #2858c9;
-  --node: #1442ab;
-  --outer: #12368b;
-  --inner: #4775d7;
-  --target: #dc572d;
+  --edge: #3765c2;
+  --node: #2553a2;
+  --source: #183c78;
+  --lane: #067d77;
+  --target: #c74a1b;
   --serif: Newsreader, "Times New Roman", serif;
   --sans: Inter, "Helvetica Neue", Arial, sans-serif;
   --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
@@ -44,9 +44,9 @@
   --accent: #92b8ff;
   --highlight: #1d2c49;
   --edge: #719eff;
-  --node: #aac7ff;
-  --outer: #d4e4ff;
-  --inner: #6495fc;
+  --node: #90baff;
+  --source: #d2e7ff;
+  --lane: #5ae0cc;
   --target: #ff916b;
 }
 * { box-sizing: border-box }
@@ -134,14 +134,16 @@ body a:hover, .actions button:hover { text-decoration-color: currentColor }
 #view-graph::after { content: ''; position: absolute; inset: 0 }
 .graph { display: block; width: 100%; overflow: visible; aspect-ratio: 1 }
 .edge { fill:none; stroke:var(--edge); stroke-width:.92; opacity:.44 }
+.edge.source { stroke:var(--source); stroke-width:1; opacity:.69 }
 .edge.tie { stroke-width:.98; opacity:.39 }
 .edge.cross { stroke-width:.84; opacity:.245 }
 .edge.target { stroke-width:1.02; opacity:.50 }
 .edge.pair { stroke:var(--target); opacity:.98; stroke-width:1.85 }
 .vertex { fill:var(--node); stroke:var(--paper); stroke-width:1.15 }
-.vertex.origin,.vertex.rim { fill:var(--outer) }
-.vertex.goal { fill:var(--target) }
-#view-graph:hover :is(.edge.layer,.edge.source) { opacity:.54 }
+.vertex.origin { fill:var(--paper); stroke:var(--source); stroke-width:1.95; r:4.7px }
+.vertex.site { r:4.25px }
+.vertex.goal { fill:var(--target); r:6.4px }
+#view-graph:hover .edge.layer { opacity:.54 }
 figcaption { margin-top: .65rem; color: var(--quiet); font: 400 1rem/1.35 var(--serif) }
 figcaption i { margin-right: .12em }
 figcaption .icon { display:inline-block; width:.93rem; height:.93rem; vertical-align: -.1em; margin-left: .3em }
@@ -222,25 +224,34 @@ pre { margin-top: 1.25rem; padding: 1rem; background: var(--highlight); color: v
 .layer-select { display:flex; align-items:center; gap:1.15rem; margin-bottom:.55rem }
 .layer-select label { font-size:.9rem; font-weight:510; font-variant-numeric:tabular-nums }
 .layer-select input { margin:0; flex:1; min-width:0; height:2rem; cursor:pointer; accent-color:var(--accent) }
-.graph-label { display:none; fill:var(--ink); font:italic 560 16px var(--serif); text-anchor:middle }
+.graph text { text-anchor:middle; dominant-baseline:central }
+.arm-label { fill:var(--source); font:480 16px var(--serif); font-variant-numeric:lining-nums }
+.source-name { font-variant-caps:small-caps; letter-spacing:.025em }
+.graph-label { fill:var(--ink); font:italic 500 17px var(--serif) }
 .explorer :is(.edge,.vertex) { transition:opacity .2s, stroke .2s, fill .2s }
-.explorer:is([data-mode="targets"],[data-mode="lanes"]) .graph-label { display:block }
+.explorer:not([data-mode="all"]) .graph text { fill:var(--quiet) }
+.explorer[data-mode="sources"] .graph .source-name,
+.explorer[data-mode="layers"] .graph .arm-label.selected,
+.explorer[data-mode="targets"] .graph :is(.graph-label,.arm-label[data-layer="9"]) {
+  fill:var(--ink); font-size:19px; font-weight:650
+}
 .explorer:not([data-mode="all"]) .edge { opacity:.08 }
-.explorer:not([data-mode="all"]) .vertex { opacity:.23 }
+.explorer:not([data-mode="all"]) .vertex { opacity:.3 }
 .explorer[data-mode="sources"] .origin,
-.explorer[data-mode="layers"] .vertex.selected,
-.explorer[data-mode="lanes"] .vertex.traced { opacity:1; fill:var(--target); r:5.3px }
-.explorer[data-mode="targets"] .goal { opacity:1; fill:var(--target) }
+.explorer[data-mode="lanes"] .origin.linked { opacity:1; stroke-width:2.55; r:5.25px }
+.explorer[data-mode="layers"] .site.selected,
+.explorer[data-mode="lanes"] .site.traced,
+.explorer[data-mode="targets"] .site[data-layer="9"] { opacity:1; r:5.5px }
+.explorer[data-mode="lanes"] .goal.linked { opacity:1 }
+.explorer[data-mode="targets"] .goal { opacity:1; r:7.45px }
 .explorer[data-mode="sources"] .source,
 .explorer[data-mode="layers"] .edge.selected,
 .explorer[data-mode="targets"] .target,
+.explorer[data-mode="lanes"] .edge.traced { opacity:.84; stroke-width:1.32 }
+.explorer[data-mode="lanes"] .site.traced { fill:var(--lane) }
+.explorer[data-mode="lanes"] .edge.traced { stroke:var(--lane) }
 .explorer[data-mode="targets"] .pair,
-.explorer[data-mode="lanes"] .edge.traced { stroke:var(--target); opacity:.82; stroke-width:1.22 }
-.explorer[data-mode="targets"] .pair,
-.explorer[data-mode="lanes"] .tie.traced { opacity:1; stroke-width:2 }
-.explorer[data-mode="lanes"] .vertex.linked,
-.explorer[data-mode="targets"] .site[data-layer="9"] { opacity:1 }
-.explorer[data-mode="lanes"] .edge.traced:not(.tie) { stroke:var(--node); opacity:.75 }
+.explorer[data-mode="lanes"] .tie.traced { opacity:1; stroke-width:2.15 }
 
 @media (max-width: 1030px) {
   .frame { width: 88% }
@@ -282,10 +293,11 @@ pre { margin-top: 1.25rem; padding: 1rem; background: var(--highlight); color: v
   .spread p { font-size: 1rem; line-height: 1.65 }
   .contact { gap: .38rem; padding-block: 1.65rem }
   .explorer { grid-template-columns: 1fr; gap: 1.25rem }
-  .explorer .graph { width: min(100%,40vh); margin: 0 auto }
+  .explorer .graph { width: min(100%,max(16rem,40vh)); margin: 0 auto }
+  .arm-label { font-size:18px }
   .explorer h2 { margin: 0 0 .25rem }
   .graph-properties { margin-bottom:.36rem }
-  .explanation { min-height: 0; margin:.9rem 0 .5rem }
+  .explanation { min-height: 8.8rem; margin:.9rem 0 .5rem }
   #graph-dialog { width: min(92vw,29rem) }
   .dialog-body { padding: 2.45rem 1.4rem 1.3rem }
   dialog h2 { font-size: 1.72rem }
@@ -319,11 +331,22 @@ pre { margin-top: 1.25rem; padding: 1rem; background: var(--highlight); color: v
 }
 @media (min-width:761px) and (max-width:900px) {
   .explorer { grid-template-columns: 45% minmax(0,1fr); gap:1.25rem }
+  .arm-label { font-size:18px }
   .choices button { font-size:.8rem }
 }
 @media (max-width:350px) {
+  .arm-label { font-size:19px }
   .choices { column-gap:.18rem; row-gap:0 }
   .choices button { padding:.5rem 0 }
+}
+@media (max-width:760px) and (max-height:740px) {
+  #graph-dialog .dialog-body { padding-block:1.35rem .7rem }
+  .explorer { gap:.7rem }
+  .explorer .graph { width:min(100%,max(15rem,36vh)) }
+  .explorer h2 { font-size:1.55rem }
+  .explanation { min-height:8.1rem; margin:.55rem 0 .15rem }
+  .explanation p { font-size:.92rem; line-height:1.5 }
+  .layer-select { margin-bottom:.3rem }
 }
 @media (max-width:309px) {
   .choices { justify-content:center; column-gap:1.55rem }
@@ -341,10 +364,19 @@ pre { margin-top: 1.25rem; padding: 1rem; background: var(--highlight); color: v
   .brand { font-size:18pt }
   .bio { padding-bottom:0 }
   nav,.theme-wrap { display:none }
-  #view-graph { display:block; --edge:#2858c9; --node:#1442ab; --outer:#12368b; --target:#dc572d }
+  #view-graph { display:block; --edge:#3765c2; --node:#2553a2; --source:#183c78; --target:#c74a1b }
   .intro { grid-template-columns: 65% 32%; gap: 3%; padding-top: 0 }
   .summary { font-size: 20pt }
   article,.spread { display:block; break-inside:avoid }
   .spread { padding: 1.5rem 0 }
   h2 { margin-bottom:1rem }
 }
+
+a.revision-link {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 32%, transparent);
+  text-underline-offset: .2em;
+  white-space: nowrap;
+}
+.paper-meta time, .byline time { white-space: nowrap }
