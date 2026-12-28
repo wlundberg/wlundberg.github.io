@@ -13,19 +13,15 @@ theme.addEventListener('click', () => {
   themeLabel();
 });
 
-const nav = document.querySelectorAll('nav a');
-function markSection() {
-  const current = location.hash === '#contact' ? '#contact' :
-    ['#research','#details'].includes(location.hash) ? '#research' : '#about';
-  for (const link of nav) {
-    if (link.hash === current) link.setAttribute('aria-current','location');
-    else link.removeAttribute('aria-current');
-  }
-}
 if ($('about')) {
+  const contact = document.querySelector('nav a[href="#contact"]');
+  function markSection() {
+    if (location.hash === '#contact') contact.setAttribute('aria-current','location');
+    else contact.removeAttribute('aria-current');
+    if (location.hash === '#details') $('details').open = true;
+  }
   markSection();
   window.addEventListener('hashchange', markSection);
-  if (location.hash === '#details') $('details').open = true;
 }
 
 for (const modal of document.querySelectorAll('dialog')) {
@@ -34,57 +30,60 @@ for (const modal of document.querySelectorAll('dialog')) {
     if (e.target === modal) modal.close();
   });
 }
-$('cite').addEventListener('click', () => {
+$('cite')?.addEventListener('click', () => {
   $('bib-status').textContent = '';
   $('cite-dialog').showModal();
 });
+function initExplorer(explorer) {
+  const modes = explorer.querySelectorAll('.choices button');
+  const layerControl = $('layer');
+  const layeredParts = explorer.querySelectorAll('[data-layer]');
+  function selectLayer() {
+    const value = layerControl.value;
+    $('layer-number').textContent = value;
+    layerControl.setAttribute('aria-valuetext', value+' of 9');
+    for (const part of layeredParts) part.classList.toggle('selected', part.dataset.layer === value);
+  }
+  layerControl.addEventListener('input', selectLayer);
+  const trackControl = $('track');
+  const trackParts = explorer.querySelectorAll('[data-track]');
+  const endpoints = explorer.querySelectorAll('[data-ends]');
+  function selectTrack() {
+    const track = laneOrder[Number(trackControl.value)];
+    const kind = 'XYP'[Math.floor(track/3)];
+    const name = kind + '₀₁₂'[track%3];
+    $('track-name').textContent = name;
+    trackControl.setAttribute('aria-valuetext', 'Lane '+kind+' '+(track%3));
+    for (const part of trackParts) part.classList.toggle('traced', part.dataset.track === String(track));
+    for (const node of endpoints) node.classList.toggle('linked', node.dataset.ends.split(' ').includes(String(track)));
+    $('track-description').textContent = kind === 'P'
+      ? 'Four sources connect to the start of this lane. It runs through all nine layers and ends next to both X and Y.'
+      : 'Six sources connect to the start of this lane. It runs through all nine layers and ends next to '+kind+' only.';
+  }
+  trackControl.addEventListener('input', selectTrack);
+  function highlight(mode) {
+    explorer.dataset.mode = mode;
+    for (const button of modes) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
+    for (const p of explorer.querySelectorAll('[data-part]')) p.hidden = p.dataset.part !== mode;
+  }
+  for (const button of modes) button.addEventListener('click', () => highlight(button.dataset.mode));
+  $('view-graph').addEventListener('click', () => {
+    layerControl.value = '1';
+    selectLayer();
+    trackControl.value = '0';
+    selectTrack();
+    highlight('all');
+    $('graph-dialog').showModal();
+  });
+  $('read-result').addEventListener('click', () => {
+    $('graph-dialog').close();
+    if (!$('details')) return;
+    $('details').open = true;
+    $('details').querySelector('summary').focus({preventScroll:true});
+  });
+}
 const explorer = document.querySelector('.explorer');
-const modes = explorer.querySelectorAll('.choices button');
-const layerControl = $('layer');
-const layeredParts = explorer.querySelectorAll('[data-layer]');
-function selectLayer() {
-  const value = layerControl.value;
-  $('layer-number').textContent = value;
-  layerControl.setAttribute('aria-valuetext', value+' of 9');
-  for (const part of layeredParts) part.classList.toggle('selected', part.dataset.layer === value);
-}
-layerControl.addEventListener('input', selectLayer);
-const trackControl = $('track');
-const trackParts = explorer.querySelectorAll('[data-track]');
-const endpoints = explorer.querySelectorAll('[data-ends]');
-function selectTrack() {
-  const track = laneOrder[Number(trackControl.value)];
-  const kind = 'XYP'[Math.floor(track/3)];
-  const name = kind + '₀₁₂'[track%3];
-  $('track-name').textContent = name;
-  trackControl.setAttribute('aria-valuetext', 'Lane '+kind+' '+(track%3));
-  for (const part of trackParts) part.classList.toggle('traced', part.dataset.track === String(track));
-  for (const node of endpoints) node.classList.toggle('linked', node.dataset.ends.split(' ').includes(String(track)));
-  $('track-description').textContent = kind === 'P'
-    ? 'Four sources connect to the start of this lane. It runs through all nine layers and ends next to both X and Y.'
-    : 'Six sources connect to the start of this lane. It runs through all nine layers and ends next to '+kind+' only.';
-}
-trackControl.addEventListener('input', selectTrack);
-function highlight(mode) {
-  explorer.dataset.mode = mode;
-  for (const button of modes) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
-  for (const p of explorer.querySelectorAll('[data-part]')) p.hidden = p.dataset.part !== mode;
-}
-for (const button of modes) button.addEventListener('click', () => highlight(button.dataset.mode));
-$('view-graph').addEventListener('click', () => {
-  layerControl.value = '1';
-  selectLayer();
-  trackControl.value = '0';
-  selectTrack();
-  highlight('all');
-  $('graph-dialog').showModal();
-});
-$('read-result').addEventListener('click', () => {
-  $('graph-dialog').close();
-  if (!$('details')) return;
-  $('details').open = true;
-  $('details').querySelector('summary').focus({preventScroll:true});
-});
+if (explorer) initExplorer(explorer);
 
 function copyButton(button, source, status, message) {
   let clear;
@@ -109,4 +108,4 @@ function copyButton(button, source, status, message) {
   });
 }
 if ($('copy-email')) copyButton('copy-email', 'address', 'email-status', 'Copied');
-copyButton('copy-bib', 'bibtex', 'bib-status', 'BibTeX copied');
+if ($('copy-bib')) copyButton('copy-bib', 'bibtex', 'bib-status', 'BibTeX copied');
