@@ -143,41 +143,37 @@ function initGraphViews(explorer, saved) {
   function labelPose(coords, rotating = true) {
     if (coords === flat) return [PI, -PI/2, PI/2];
     const [x0,y0] = coords[90], [x1,y1] = coords[91];
+    const distance = Math.hypot(x0-x1, y0-y1);
+    if (!distance) return [rotating ? pose[0] : PI, 0, 0];
     let axis = Math.atan2(y0-y1, x0-x1);
-    // At an end-on view the axis is undefined. Turn both letters together
-    // through the reversal while their dots are nearly superimposed.
-    const [lx0,ly0] = current[90], [lx1,ly1] = current[91];
-    const travel = Math.hypot((x0-x1)-(lx0-lx1), (y0-y1)-(ly0-ly1));
-    if (rotating && Math.hypot(x0-x1, y0-y1) < 16) {
-      const limit = .16 + .2 * Math.max(0, travel - .5);
-      axis = pose[0] + clamp(shortest(axis-pose[0]), -limit, limit);
+    // End-on, the projected direction can reverse in a single frame.
+    // Keep the previous heading within a shrinking cone until the dots
+    // separate. Redrawing a stationary graph never advances the letters.
+    const alignment = ease(distance / 16);
+    if (rotating && alignment < 1) {
+      const slack = PI * (1 - alignment);
+      axis += clamp(shortest(pose[0] - axis), -slack, slack);
     }
-    // Blend nearby clear directions rather than jumping between slots.
-    // Each frame depends on the current vertices, with no trailing animation.
+    // Blend nearby directions using this frame's projected vertices.
+    // Taper each vertex's influence smoothly as it leaves the label area.
     function offset(x, y, away) {
       let total = 0, weighted = 0;
       for (let j = -4; j <= 4; j++) {
         const angle = j * PI/12;
         const tx = x + 19*cos(away+angle), ty = y + 19*sin(away+angle);
-        let clearance = 16**2;
+        let crowding = 0;
         for (let v = 0; v < 90; v++) {
-          clearance = Math.min(clearance, (tx-coords[v][0])**2 + (ty-coords[v][1])**2);
+          const dx = tx-coords[v][0], dy = ty-coords[v][1];
+          const near = 1 - (dx*dx + dy*dy) / 24**2;
+          if (near > 0) crowding += near*near*near;
         }
-        const weight = Math.exp((clearance - 6*j*j) / 55);
+        const weight = Math.exp(-.11 * j*j) / (1 + crowding)**2;
         total += weight;
         weighted += angle * weight;
       }
       return weighted / total;
     }
-    const result = [axis, offset(x0,y0,axis), offset(x1,y1,axis+PI)];
-    if (rotating) {
-      // Limit only the small clearance adjustments, never the dot motion.
-      const step = .13 + .04 * Math.max(0, travel - 1);
-      for (let i = 1; i <= 2; i++) {
-        result[i] = pose[i] + clamp(result[i] - pose[i], -step, step);
-      }
-    }
-    return result;
+    return [axis, alignment * offset(x0,y0,axis), alignment * offset(x1,y1,axis+PI)];
   }
 
   function draw(coords, anglesForLabels, tweening = false) {
