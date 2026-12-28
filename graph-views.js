@@ -8,6 +8,9 @@
   const switcher = explorer.querySelector('.layout-switch');
   const buttons = switcher.querySelectorAll('button');
   const description = document.getElementById('layout-description');
+  const crossingNote = document.getElementById('crossing-note');
+  const flatNote = crossingNote.textContent;
+  const spaceNote = 'In both 3D views, edges meet only at shared vertices. Apparent crossings depend on the viewing angle.';
   const flatLabel = svg.getAttribute('aria-label');
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   const { cos, sin, PI } = Math;
@@ -17,14 +20,34 @@
   const original = vertices.map(v => [v.getAttribute('cx'), v.getAttribute('cy')]);
   const index = new Map(original.map((p, i) => [p.join(' '), i]));
   const flat = original.map(([x, y]) => [Number(x), Number(y), 0]);
-  const spiral = flat.map(([x, y], i) => [x, y, i < 90 ? 58 * (4.7 - Math.floor(i / 9)) : -418]);
+  // Slots run from the inside of a Figure 5 arm to its tip.
+  const sourceOrder = [7,8,5,4,2,6,0,1,3];
+  const slot = i => (i < 9 ? sourceOrder : laneOrder).indexOf(i % 9);
+
+  // Keep the spiral vertices fixed. Within each arm, separate the Bézier
+  // curves in depth. Row i lists control-point lifts to slots i+1 through 8.
+  const lifts = [
+    [0, -16.82, -10.22, 3.41, -12.57, 0.55, 1.36, -22],
+    [0, 6.46, 2.21, -8.96, -1.42, -4.16, -13],
+    [0, 10.33, -3.79, -3.95, -6.57, -9.17],
+    [0, -17.94, -11.63, -17.95, 19.29],
+    [0, -13.07, 10.91, 5.97],
+    [0, 13.8, 5.4],
+    [0, -17.79],
+    [0]
+  ];
+  const spiral = flat.map(([x, y], i) => [x, y, i < 90 ? (2726 - 580 * Math.floor(i / 9)) / 10 : -418]);
+
+  // Offset each ring's vertices along its axis so straight chords pass
+  // above or below one another. Keep the tested coordinates to 6 decimals.
+  const sourceHeights = [12, -4.33, 11.82, -2.65, 1.43, 10.39, -8.8, -2.23, -0.06];
+  const laneHeights = [-12, 11.65, 1.26, 5.92, 2.97, -12, 10.64, -7.17, 4.68];
   const rings = flat.map((_, i) => {
     if (i >= 90) return [i === 90 ? -27 : 27, 0, -276.8];
-    const h = Math.floor(i / 9);
-    // Keep the source order and use the same lane order on all interior rings.
-    const order = h === 0 ? [7,8,5,4,2,6,0,1,3] : laneOrder;
-    const angle = order.indexOf(i % 9) * 2 * PI / 9 + .35 * h;
-    return [67 * sin(angle), -67 * cos(angle), (4.65 - h) * 48];
+    const h = Math.floor(i / 9), s = slot(i);
+    const angle = s * 2 * PI / 9 + .35 * h;
+    const z = 223.2 - h * 48 + (h === 0 ? sourceHeights : laneHeights)[s];
+    return [67 * sin(angle), -67 * cos(angle), z].map(v => Math.round(v * 1e6) / 1e6);
   });
   const paths = Array.from(svg.querySelectorAll('path.edge'), path => {
     const d = path.getAttribute('d');
@@ -34,11 +57,16 @@
       const a = index.get(start), b = index.get(parts.slice(-2).join(' '));
       if (a == null || b == null) throw new Error('Unrecognized Figure 5 edge');
       if (parts.length === 2) return [a, b];
-      // The spiral lifts the original bends. Rings use straight chords.
       const control = flat.length;
       const x = Number(parts[0]), y = Number(parts[1]);
       flat.push([x, y, 0]);
-      spiral.push([x, y, (spiral[a][2] + spiral[b][2]) / 2]);
+      let z = (spiral[a][2] + spiral[b][2]) / 2;
+      if (b < 90 && Math.floor(a / 9) === Math.floor(b / 9)) {
+        const i = slot(a), j = slot(b);
+        z += lifts[Math.min(i,j)][Math.abs(i-j)-1];
+      }
+      spiral.push([x, y, Math.round(z * 100) / 100]);
+      // Collinear controls let a curved edge animate smoothly to a line.
       rings.push(rings[a].map((v, j) => (v + rings[b][j]) / 2));
       return [a, b, control];
     });
@@ -49,11 +77,11 @@
     flat: {points: flat, angles: [0, 0, 0], text: description.textContent},
     spiral: {
       points: spiral, angles: [-2.4276, 1.094, -.5], eye: 4500,
-      text: 'Each arm holds one layer of nine vertices. The ten layers sit at different heights.'
+      text: 'Each spiral arm is one layer of nine vertices.'
     },
     rings: {
       points: rings, angles: [.17, 1.118, -.92], eye: 3300,
-      text: 'Each of the ten rings is a layer of nine vertices. Every pair in a ring is connected.'
+      text: 'Each ring is one layer of nine vertices.'
     }
   };
   let layout = 'flat', angles = layouts.flat.angles.slice();
@@ -71,6 +99,18 @@
       const k = 1 / (1 - depth / eye);
       return [(u * cr - vertical * sr) * k, (u * sr + vertical * cr) * k, depth];
     });
+    // Perspective turns a quadratic into a rational curve. Match its
+    // endpoints and midpoint with one SVG quadratic for smooth rotation.
+    if (layout === 'spiral') {
+      for (const {segments} of paths) for (const [a,b,c] of segments) {
+        if (c == null) continue;
+        const p = rotated[a], q = rotated[b], control = rotated[c];
+        const weight = (eye - control[2]) / Math.sqrt((eye - p[2]) * (eye - q[2]));
+        for (let j = 0; j < 2; j++) {
+          control[j] += (weight - 1) / (weight + 1) * (control[j] - (p[j] + q[j]) / 2);
+        }
+      }
+    }
     const nodes = rotated.slice(0, vertices.length);
     const xs = nodes.map(p => p[0]), ys = nodes.map(p => p[1]);
     const l = Math.min(...xs), r = Math.max(...xs), t = Math.min(...ys), b = Math.max(...ys);
@@ -105,12 +145,13 @@
     });
   }
 
-  function draw(coords) {
+  function draw(coords, tweening = false) {
     current = coords;
     const xy = coords.map(([x,y]) => x.toFixed(3) + ' ' + y.toFixed(3));
+    const straight = layout === 'rings' && !tweening;
     for (const {path,d,segments} of paths) {
       path.setAttribute('d', coords === flat ? d : segments.map(([a,b,c]) =>
-        'M' + xy[a] + (c == null ? 'L' : 'Q' + xy[c] + ' ') + xy[b]
+        'M' + xy[a] + (straight || c == null ? 'L' : 'Q' + xy[c] + ' ') + xy[b]
       ).join(''));
     }
     vertices.forEach((vertex, i) => {
@@ -145,7 +186,7 @@
         return;
       }
       const k = t * t * (3 - 2 * t);
-      draw(from.map((p,i) => p.map((v,j) => v + (dest[i][j] - v) * k)));
+      draw(from.map((p,i) => p.map((v,j) => v + (dest[i][j] - v) * k)), true);
       frame = requestAnimationFrame(update);
     }
     frame = requestAnimationFrame(update);
@@ -158,6 +199,7 @@
     explorer.dataset.layout = next;
     for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.layout === next));
     description.textContent = layouts[next].text;
+    crossingNote.textContent = next === 'flat' ? flatNote : spaceNote;
     if (next === 'flat') {
       svg.removeAttribute('tabindex');
       svg.removeAttribute('aria-describedby');
