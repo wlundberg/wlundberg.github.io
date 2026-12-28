@@ -272,7 +272,8 @@ pre { margin-top: 1.25rem; padding: 1rem; background: var(--highlight); color: v
 .rotation-tools button:hover { text-decoration:underline; text-underline-offset:.2em }
 .explorer[data-layout="flat"] .rotation-tools { visibility:hidden }
 .layout-switch[hidden] + .rotation-tools { display:none }
-.explorer .graph[tabindex] { touch-action:pinch-zoom; cursor:grab; user-select:none; -webkit-user-select:none }
+.explorer .graph[tabindex] { touch-action:pinch-zoom; cursor:grab; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent }
+.explorer .graph[data-pointer-focus]:focus { outline:none }
 .explorer .graph[tabindex]:active { cursor:grabbing }
 .graph[tabindex] .arm-label, .graph[data-moving] .arm-label { display:none }
 .graph[tabindex] .graph-label { paint-order:stroke; stroke:var(--paper); stroke-width:3px }

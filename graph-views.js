@@ -85,7 +85,10 @@
     }
   };
   let layout = 'flat', angles = layouts.flat.angles.slice();
-  let current = flat, frame = 0, drag = null;
+  let current = flat, frame = 0, drag = null, transition = null;
+  const directions = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]};
+  const held = new Set(), pending = [0,0];
+  let keyTime = null;
 
   // Project into the same square viewBox at every screen size.
   function project() {
@@ -118,31 +121,55 @@
     return rotated.map(([x,y,z]) => [(x - (l+r)/2) * scale, (y - (t+b)/2) * scale, z]);
   }
 
-  // Keep the labels beside their own targets and clear of other dots.
-  function labelTargets(coords) {
-    const occupied = coords.slice(0, vertices.length);
+  // Follow each target without delay. Only the angle of its label can
+  // change, so the letters stay upright at a fixed distance from the dots.
+  const labelAngles = [PI/2, PI/2];
+  const shortest = a => Math.atan2(sin(a), cos(a));
+  let labelTime = 0;
+  function labelTargets(coords, moving) {
+    const now = performance.now();
+    const dt = Math.min(34, now - labelTime);
+    labelTime = now;
+    const [x0,y0] = coords[90], [x1,y1] = coords[91];
+    const axis = Math.atan2(y0-y1, x0-x1);
+    // As the targets pass in front of one another, the projected axis
+    // can reverse. Turn the labels together instead of through each other.
+    const previousAxis = labelAngles[0] + shortest(labelAngles[1] + PI - labelAngles[0]) / 2;
+    const swing = shortest(axis - previousAxis);
+    const together = Math.abs(swing) > PI/2 && Math.cos(labelAngles[1]-labelAngles[0]) < 0;
+    let settling = false;
     targets.forEach((label, i) => {
       const [x,y] = coords[90+i];
-      const [otherX, otherY] = coords[91-i];
-      let best, clearance = -Infinity;
-      for (let j = 0; j < 12; j++) {
-        const a = j * PI / 6;
-        const tx = x + 17 * sin(a), ty = y + 17 * cos(a);
-        let distance = 400;
-        for (const [u,v] of occupied) {
-          if (u !== x || v !== y) distance = Math.min(distance, (tx-u)**2 + (ty-v)**2);
+      const previous = labelAngles[i];
+      const away = axis + i * PI;
+      let best = away, clearance = -Infinity;
+      // Prefer opposite sides of the pair. Keep the current side of an
+      // obstruction until the other side offers appreciably more space.
+      for (let j = -4; j <= 4; j++) {
+        const a = away + j * PI / 12;
+        const tx = x + 19 * cos(a), ty = y + 19 * sin(a);
+        let distance = 16**2;
+        for (let v = 0; v < 90; v++) {
+          distance = Math.min(distance, (tx-coords[v][0])**2 + (ty-coords[v][1])**2);
         }
-        // Prefer the outside of the target pair, away from the joining edge.
-        const score = distance + (x-otherX)*sin(a) + (y-otherY)*cos(a) + 10*cos(a);
+        const score = distance - 3*j*j + 32*cos(a-previous);
         if (score > clearance) {
           clearance = score;
-          best = [tx, ty];
+          best = a;
         }
       }
-      occupied.push(best);
-      label.setAttribute('x', best[0]);
-      label.setAttribute('y', best[1]);
+      if (layout === 'flat') best = PI/2;
+      else if (together && !reducedMotion?.matches) best = previous + swing;
+      const delta = shortest(best - previous);
+      if (Math.abs(delta) > .002 && !reducedMotion?.matches) {
+        const step = delta * (1 - Math.exp(-dt / 58));
+        labelAngles[i] = previous + Math.max(-dt*.009, Math.min(dt*.009, step));
+        settling = true;
+      } else labelAngles[i] = best;
+      label.setAttribute('x', x + 19 * cos(labelAngles[i]));
+      label.setAttribute('y', y + 19 * sin(labelAngles[i]));
     });
+    if (settling && !moving) frame = requestAnimationFrame(() => labelTargets(coords, false));
   }
 
   function draw(coords, tweening = false) {
@@ -162,37 +189,50 @@
       else vertex.style.setProperty('--depth', (1 + coords[i][2] / 1800).toFixed(3));
     });
     if (coords === flat) {
+      labelAngles.fill(PI/2);
       targets.forEach((label, i) => {
         label.setAttribute('x', original[90+i][0]);
         label.setAttribute('y', '19');
       });
-    } else labelTargets(coords);
+    } else labelTargets(coords, tweening || keyTime !== null);
   }
 
-  function moveTo(dest, animate) {
+  // Keep the camera live during a layout change or reset. Turning partway
+  // through the transition should not jump straight to the final pose.
+  function update(now) {
+    if (keyTime !== null) advanceKeys(now);
+    const dest = layout === 'flat' ? flat : project();
+    if (transition) {
+      const {start, from} = transition;
+      const t = Math.max(0, (now - start) / 520);
+      if (t < 1) {
+        const k = t * t * (3 - 2 * t);
+        draw(from.map((p,i) => p.map((v,j) => v + (dest[i][j] - v) * k)), true);
+        frame = requestAnimationFrame(update);
+        return;
+      }
+      transition = null;
+      svg.removeAttribute('data-moving');
+    }
+    draw(dest);
+    if (keyTime !== null) frame = requestAnimationFrame(update);
+  }
+  function moveTo(animate) {
     cancelAnimationFrame(frame);
     if (!animate || reducedMotion?.matches) {
+      transition = null;
       svg.removeAttribute('data-moving');
-      draw(dest);
+      draw(layout === 'flat' ? flat : project());
       return;
     }
     svg.setAttribute('data-moving', '');
-    const start = performance.now(), from = current;
-    function update(now) {
-      const t = Math.max(0, (now - start) / 520);
-      if (t >= 1) {
-        draw(dest);
-        svg.removeAttribute('data-moving');
-        return;
-      }
-      const k = t * t * (3 - 2 * t);
-      draw(from.map((p,i) => p.map((v,j) => v + (dest[i][j] - v) * k)), true);
-      frame = requestAnimationFrame(update);
-    }
+    transition = {start:performance.now(), from:current};
     frame = requestAnimationFrame(update);
   }
 
   function select(next, animate = true) {
+    stopKeys();
+    svg.removeAttribute('data-pointer-focus');
     drag = null;
     layout = next;
     angles = layouts[next].angles.slice();
@@ -204,24 +244,23 @@
       svg.removeAttribute('tabindex');
       svg.removeAttribute('aria-describedby');
       svg.setAttribute('aria-label', flatLabel);
-      moveTo(flat, animate);
     } else {
       svg.setAttribute('tabindex','0');
       svg.setAttribute('aria-describedby','rotate-hint');
       svg.setAttribute('aria-label', 'Graph J9. ' + layouts[next].text + ' The nine open circles are sources. X and Y are adjacent targets.');
-      moveTo(project(), animate);
     }
+    moveTo(animate);
   }
   function turn(dx, dy) {
     angles[0] += dx;
     angles[1] += dy;
     cancelAnimationFrame(frame);
-    svg.removeAttribute('data-moving');
-    frame = requestAnimationFrame(() => draw(project()));
+    frame = requestAnimationFrame(update);
   }
   function reset() {
+    stopKeys();
     angles = layouts[layout].angles.slice();
-    moveTo(project(), true);
+    moveTo(true);
   }
   for (const button of buttons) button.addEventListener('click', () => {
     if (layout !== button.dataset.layout) select(button.dataset.layout);
@@ -229,6 +268,9 @@
   document.getElementById('reset-view').addEventListener('click', reset);
   svg.addEventListener('pointerdown', e => {
     if (layout === 'flat' || e.button !== 0 || !e.isPrimary) return;
+    stopKeys();
+    svg.setAttribute('data-pointer-focus', '');
+    svg.focus({preventScroll:true});
     svg.setPointerCapture(e.pointerId);
     drag = {id:e.pointerId, x:e.clientX, y:e.clientY, unit:4.4 / svg.getBoundingClientRect().width};
   });
@@ -241,16 +283,50 @@
     drag.y = e.clientY;
   });
   svg.addEventListener('lostpointercapture', () => { drag = null; });
-  function rotateWithKeys(e) {
-    if (layout === 'flat') return;
-    const step = {ArrowLeft:[-.16,0],ArrowRight:[.16,0],ArrowUp:[0,.16],ArrowDown:[0,-.16]}[e.key];
-    if (!step && e.key !== 'Home') return;
-    e.preventDefault();
-    if (step) turn(...step);
-    else reset();
+  // A tap adds a small turn. Held keys add travel by elapsed time,
+  // independent of the operating system's key repeat delay and rate.
+  function stopKeys() {
+    held.clear();
+    pending.fill(0);
+    keyTime = null;
   }
-  svg.addEventListener('keydown', rotateWithKeys);
-  switcher.addEventListener('keydown', rotateWithKeys);
+  function advanceKeys(now) {
+    const dt = Math.max(0, Math.min(now - keyTime, 40));
+    keyTime = now;
+    const ease = reducedMotion?.matches ? 1 : 1 - Math.exp(-dt / 60);
+    for (let axis = 0; axis < 2; axis++) {
+      for (const key of held) pending[axis] += directions[key][axis] * dt * .0011;
+      const step = pending[axis] * ease;
+      angles[axis] += step;
+      pending[axis] -= step;
+    }
+    if (!held.size && Math.hypot(...pending) < .0003) stopKeys();
+  }
+  function rotateWithKeys(e) {
+    if (!drag) svg.removeAttribute('data-pointer-focus');
+    if (layout === 'flat' || e.altKey || e.ctrlKey || e.metaKey) return;
+    const direction = directions[e.key];
+    if (!direction && e.key !== 'Home') return;
+    e.preventDefault();
+    if (e.repeat || drag) return;
+    if (!direction) return reset();
+    held.add(e.key);
+    pending[0] += direction[0] * .066;
+    pending[1] += direction[1] * .066;
+    if (keyTime === null) {
+      cancelAnimationFrame(frame);
+      keyTime = performance.now();
+      frame = requestAnimationFrame(update);
+    }
+  }
+  for (const control of [svg, switcher]) {
+    control.addEventListener('keydown', rotateWithKeys);
+    control.addEventListener('keyup', e => held.delete(e.key));
+    control.addEventListener('focusout', stopKeys);
+  }
+  svg.addEventListener('blur', () => svg.removeAttribute('data-pointer-focus'));
+  window.addEventListener('blur', stopKeys);
+  document.getElementById('graph-dialog').addEventListener('close', stopKeys);
   document.getElementById('view-graph').addEventListener('click', () => {
     if (layout !== 'flat' || current !== flat) select('flat', false);
     document.getElementById('graph-dialog').scrollTop = 0;
