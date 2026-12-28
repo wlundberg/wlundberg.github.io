@@ -168,12 +168,19 @@
       // Do not export an intermediate frame between two layouts.
       while (graph.hasAttribute('data-moving')) await new Promise(requestAnimationFrame);
       if (!$('graph-dialog').open) return;
-      const scene = snapshot();
-      const file = format === 'pdf' ? graphPDF(scene) : format === 'png' ? await raster(scene)
-        : new Blob([vector(scene)], {type:'image/svg+xml;charset=utf-8'});
-      const name = scene.title.toLowerCase().replace('graph ', 'lundberg-').replace(/ - | /g, '-');
+      let file, filename;
+      if (format === 'html') {
+        file = interactiveGraphFile({author, source, license, copyright});
+        filename = 'lundberg-j9-interactive.html';
+      } else {
+        const scene = snapshot();
+        file = format === 'pdf' ? graphPDF(scene) : format === 'png' ? await raster(scene)
+          : new Blob([vector(scene)], {type:'image/svg+xml;charset=utf-8'});
+        const name = scene.title.toLowerCase().replace('graph ', 'lundberg-').replace(/ - | /g, '-');
+        filename = name + (scene.transparent ? '-transparent' : '') + '.' + format;
+      }
       const link = document.createElement('a');
-      link.download = name + (scene.transparent ? '-transparent' : '') + '.' + format;
+      link.download = filename;
       const url = URL.createObjectURL(file);
       link.href = url;
       panel.append(link);
@@ -215,4 +222,7 @@
     message('');
   });
   $('copy-attribution').hidden = panel.hidden = false;
+  if (typeof interactiveGraphFile === 'function' && typeof graphCamera === 'function') {
+    panel.querySelector('.interactive-download').hidden = false;
+  }
 })();

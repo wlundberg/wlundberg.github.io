@@ -165,7 +165,7 @@
   min-height:2.55rem; border:1px solid var(--hair); border-radius:.5rem;
   color:var(--accent); font-size:.86rem; font-weight:550;
 }
-.export-formats .icon { width:1rem; height:1rem }
+#figure-exports .icon { width:1rem; height:1rem }
 .export-formats button:is(:hover,:focus-visible) { background:var(--highlight); border-color:var(--accent) }
 .export-formats[aria-busy=true] button { opacity:.65; cursor:progress }
 .export-options {
@@ -177,6 +177,12 @@
 .export-options input { accent-color:var(--accent); width:1rem; height:1rem; margin:0 }
 #copy-attribution { color:var(--accent); font-weight:500 }
 #copy-attribution:hover { text-decoration:underline; text-underline-offset:.2em }
+.interactive-download { margin-top:.4rem; border-top:1px solid var(--hair); padding-top:.35rem }
+.interactive-download button {
+  display:inline-flex; align-items:center; gap:.45rem; min-height:2.25rem;
+  color:var(--accent); font-size:.875rem; font-weight:520; text-align:left;
+}
+.interactive-download button:hover { text-decoration:underline; text-underline-offset:.2em }
 /* Keep the controls in place while making a PNG or confirming a copy. */
 .export-description { display:grid; grid-template-columns:minmax(0,1fr) }
 .export-description > * { grid-area:1/1 }
@@ -184,7 +190,7 @@
 #export-status { color:var(--ink) }
 #export-status input { width:100%; padding:.35rem; font:inherit; color:inherit; background:var(--highlight); border:0 }
 @media (pointer:coarse) {
-  .export-formats button,.export-options :is(button,label) { min-height:2.75rem }
+  #figure-exports :is(button,label) { min-height:2.75rem }
 }
 @media (max-width:360px) {
   .export-formats { gap:.35rem }

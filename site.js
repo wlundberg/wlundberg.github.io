@@ -141,13 +141,14 @@ function markRange(input, names, select) {
     input.closest('.explorer').classList.add('scrubbing');
     update();
   });
-  return () => {
-    input.value = input.min;
+  return (value = input.min) => {
+    input.value = value;
     update();
   };
 }
 
-function initExplorer(explorer) {
+// The standalone file and both website dialogs use the same highlighting rules.
+function initHighlights(explorer) {
   labelGraph(explorer.querySelector('.graph'));
   const modes = explorer.querySelectorAll('.choices button');
   const layerControl = $('layer');
@@ -188,6 +189,15 @@ function initExplorer(explorer) {
     for (const p of explorer.querySelectorAll('[data-part]')) p.hidden = p.dataset.part !== mode;
   }
   for (const button of modes) button.addEventListener('click', () => highlight(button.dataset.mode));
+  return ({layer, track, mode = 'all'} = {}) => {
+    resetLayer(layer);
+    resetTrack(track);
+    highlight(mode);
+  };
+}
+
+function initExplorer(explorer) {
+  const resetHighlights = initHighlights(explorer);
   const reuse = $('reuse-figure');
   const credit = $('figure-credit');
   function showCredit(open) {
@@ -198,9 +208,7 @@ function initExplorer(explorer) {
   reuse.addEventListener('click', () => showCredit(credit.hidden));
   $('view-graph').addEventListener('click', () => {
     showCredit(false);
-    resetLayer();
-    resetTrack();
-    highlight('all');
+    resetHighlights();
     $('graph-dialog').showModal();
   });
   $('read-result').addEventListener('click', () => {

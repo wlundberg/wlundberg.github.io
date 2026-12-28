@@ -31,13 +31,14 @@
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=20">
-  <link rel="stylesheet" href="graph-controls.css?v=3">
+  <link rel="stylesheet" href="style.css?v=20" data-explorer-style>
+  <link rel="stylesheet" href="graph-controls.css?v=4" data-explorer-style>
+  <script defer src="graph-offline.js?v=1"></script>
   <script defer src="graph.js?v=4"></script>
-  <script defer src="site.js?v=13"></script>
-  <script defer src="graph-views.js?v=6"></script>
+  <script defer src="site.js?v=14"></script>
+  <script defer src="graph-views.js?v=7"></script>
   <script defer src="graph-pdf.js?v=1"></script>
-  <script defer src="graph-export.js?v=1"></script>
+  <script defer src="graph-export.js?v=2"></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -255,6 +256,10 @@
               <div class="export-options">
                 <label><input id="transparent-figure" type="checkbox" autocomplete="off"> Transparent background</label>
                 <button type="button" id="copy-attribution" hidden>Copy attribution</button>
+              </div>
+              <div class="interactive-download" hidden>
+                <button type="button" data-export="html" aria-describedby="offline-note">Download interactive graph (.html)</button>
+                <p id="offline-note">All three views in one file. Open it offline in a browser.</p>
               </div>
             </div>
             <p>

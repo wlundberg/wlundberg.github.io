@@ -1,8 +1,6 @@
 // Reposition the existing Figure 5 drawing. The thumbnail, adjacency and
 // highlight groups are still defined by graph.js.
-(() => {
-  const explorer = document.querySelector('#graph-dialog .explorer');
-  if (!explorer || document.getElementById('view-graph').hidden) return;
+function initGraphViews(explorer, saved) {
   const svg = explorer.querySelector('.graph');
   const vertices = Array.from(svg.querySelectorAll('.vertex'));
   const targets = svg.querySelectorAll('.graph-label');
@@ -249,11 +247,11 @@
     frame = requestAnimationFrame(update);
   }
 
-  function select(next, animate = true) {
+  function select(next, animate = true, orientation = layouts[next].angles) {
     stopInput();
     svg.removeAttribute('data-pointer-focus');
     layout = next;
-    angles = layouts[next].angles.slice();
+    angles = orientation.slice();
     explorer.dataset.layout = next;
     for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.layout === next));
     description.textContent = layouts[next].text;
@@ -519,10 +517,16 @@
     stopKeys();
   }
   window.addEventListener('blur', stopInput);
-  document.getElementById('graph-dialog').addEventListener('close', stopInput);
-  document.getElementById('view-graph').addEventListener('click', () => {
+  document.getElementById('graph-dialog')?.addEventListener('close', stopInput);
+  document.getElementById('view-graph')?.addEventListener('click', () => {
     if (layout !== 'flat' || current !== flat) select('flat', false);
     document.getElementById('graph-dialog').scrollTop = 0;
   });
   switcher.hidden = false;
-})();
+  // Only an exported file supplies a starting orientation. Use the usual
+  // full frame and leave the Reset view angles untouched.
+  if (saved && saved.layout !== 'flat') select(saved.layout, false, saved.angles);
+  return () => ({layout, angles:angles.slice()});
+}
+
+const graphCamera = explorer && !$('view-graph').hidden ? initGraphViews(explorer) : null;
