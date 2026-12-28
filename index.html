@@ -122,11 +122,13 @@
         <details id="details">
           <summary>Result and verification<svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 7.5 10 13l5.5-5.5"/></svg></summary>
           <div class="more">
-            <p>A pebbling move takes two pebbles from a vertex and puts one on a neighbor. How many pebbles guarantee that we can reach a given target from every starting arrangement?</p>
-            <p>In 2009, <a href="https://arxiv.org/abs/0905.3949">Herscovici, Hester and Hurlbert</a> conjectured that for any fixed number of pebbles to deliver, one of the hardest targets always puts them all on a single vertex.</p>
-            <p>On the graph <i>J<sub>9</sub></i>, any arrangement of 2,159 pebbles can deliver two to any one vertex. But if we place 240 pebbles at each of the nine sources, we have 2,160 pebbles and still cannot reach both designated targets at once. Guaranteeing delivery to this pair takes at least 2,161 pebbles.</p>
-            <p>The paper also gives three infinite families of counterexamples. The Lean 4 formalization covers all 21 numbered results. The <a href="https://github.com/wlundberg/target-pebbling-lean4/blob/v1.0.0/docs/guide-to-the-lean-proofs.pdf">proof guide</a> connects the paper to its formal statements, and the <a href="https://github.com/wlundberg/target-pebbling-lean4#verification">verification instructions</a> explain how to replay the checks.</p>
-            <p>I initiated and directed this research, with assistance from AI tools in developing the counterexample and its proof. I take full responsibility for the paper and its supplementary materials.</p>
+            <p>A pebbling move takes two pebbles from a vertex and puts one on a neighbor.</p>
+            <p>On <i>J<sub>9</sub></i>, any arrangement of 2,159 pebbles can deliver two to any chosen vertex. Yet with 240 pebbles at each of the nine sources (2,160 in total), no sequence of moves can put one pebble on <i>X</i> and one on <i>Y</i> at the same time.</p>
+            <p>All 21 numbered results have been formalized in Lean&nbsp;4.</p>
+            <div class="actions">
+              <a href="target-pebbling-conjecture/#proof">How the proof works</a>
+              <a href="https://github.com/wlundberg/target-pebbling-lean4#verification">Verification instructions</a>
+            </div>
           </div>
         </details>
       </article>
