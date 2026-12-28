@@ -23,41 +23,59 @@ function makeGraph() {
   return edges;
 }
 
-/* Each spoke is a complete graph on nine vertices. Starting at the upper
-   right, read clockwise from the sources to layers 1 through 9. */
+/* The sources start at twelve o’clock. Each successive layer is a copy
+   of this nine-point spiral arm rotated 36 degrees clockwise. */
 const laneOrder = [6,0,3,7,1,4,8,2,5]; // P_i, X_i, Y_i from the center out
 function drawGraph(svg) {
-  // Display order only. The graph and its vertex IDs above stay unchanged.
   const sourceOrder = [7,8,5,4,2,6,0,1,3];
   const slot = v => (v < 9 ? sourceOrder : laneOrder).indexOf(v % 9);
   const points = Array.from({length:90}, (_,v) => {
-    const theta = (Math.floor(v / 9) - 9) * Math.PI / 5;
-    const r = 52 + 16 * slot(v);
+    const t = 1 - slot(v)/8;
+    const theta = (36*Math.floor(v/9) + 100*t) * Math.PI/180;
+    const r = 180 - 126 * t**1.5;
     return [r * Math.sin(theta), -r * Math.cos(theta)];
   });
   points.push([-14,0], [14,0]);
   const xy = ([x,y]) => x.toFixed(3) + ' ' + y.toFixed(3);
-  const tangent = ([x,y], k) => xy([x - k*y, y + k*x]);
-  const sweep = 4/3 * Math.tan(Math.PI/20); // circular 36-degree Bézier segment
+
+  // Signed perpendicular offsets for quadratic control points, in chord
+  // lengths. These precomputed bends keep curves clear of unrelated dots.
+  // Only makeGraph() defines adjacency. A zero bend means a straight line.
+  const within = [
+    [0,0.092,-0.076,0.08,0.128,0.14,0.152,0.26,0.416],
+    [-0.092,0,0.092,-0.076,0.08,0.128,0.14,0.152,0.272],
+    [0.076,-0.092,0,0.092,-0.064,0.068,0.128,0.14,0.152],
+    [-0.08,0.076,-0.092,0,0.092,-0.064,0.068,0.128,0.14],
+    [-0.128,-0.08,0.064,-0.092,0,0.092,-0.052,0.08,0.128],
+    [-0.14,-0.128,-0.068,0.064,-0.092,0,0.092,-0.04,0.092],
+    [-0.152,-0.14,-0.128,-0.068,0.052,-0.092,0,0.092,-0.028],
+    [-0.26,-0.152,-0.14,-0.128,-0.08,0.04,-0.092,0,0.092],
+    [-0.416,-0.272,-0.152,-0.14,-0.128,-0.092,0.028,-0.092,0]
+  ]; // by inner-to-outer display slots
+  const entry = [
+    [0,-0.296,-0.092,0,-0.176,-0.092,0,0.004,-0.092],
+    [0,0.136,-0.104,-0.092,0,-0.092,0,0,0.16],
+    [0,-0.092,-0.092,-0.248,-0.092,0,0,-0.092,0],
+    [-0.116,0,0.064,0,0.052,0.328,0,0,0.052],
+    [-0.236,0,-0.092,-0.092,0,0.148,-0.392,0,-0.092],
+    [-0.092,0,0.136,-0.092,-0.092,0,-0.236,0,0],
+    [0.04,-0.14,0,0,-0.092,-0.092,0,-0.26,0],
+    [-0.092,0.016,0,-0.092,0,0.064,-0.092,0,0],
+    [-0.092,-0.092,0,-0.092,-0.068,0,-0.092,-0.092,0]
+  ]; // by source and lane
+  const between = [-0.063352, -0.063352, -0.111352, -0.063352, -0.063352, 0.332648, -0.063352, -0.063352, -0.063352]; // by lane
+  const exit = [[0, 0], [0, 0], [0.024, 0], [0, 0], [0, 0.144], [0, 0.096], [0, 0], [0, -0.036], [0.156, -0.108]]; // by lane and target
+
   function route(a,b,group) {
     const p = points[a], q = points[b];
-    let segment = 'L';
-    if (group === 'tie' || group === 'cross') {
-      segment = 'C' + tangent(p,sweep) + ' ' + tangent(q,-sweep) + ' ';
-    } else if (group === 'target') {
-      // Fan out the six connections to each target in radial order.
-      const i = slot(a), side = b === 90 ? -1 : 1;
-      const rank = 2 * Math.floor(i/3) + Number(i % 3 !== 0);
-      segment = 'C' + tangent(p,side * (.265 - .016*rank)) + ' ' +
-        xy([side * 4 * rank, -25]) + ' ';
-    } else if (group === 'source' || group === 'layer') {
-      const span = slot(b) - slot(a);
-      if (Math.abs(span) > 1) {
-        const k = (group === 'source' ? -1 : 1) * Math.sign(span) * (.4 + .036*Math.abs(span));
-        segment = 'Q' + xy([(p[0]+q[0])/2 - k*(q[1]-p[1]),
-                            (p[1]+q[1])/2 + k*(q[0]-p[0])]) + ' ';
-      }
-    }
+    const k = group === 'pair' ? 0 :
+      group === 'target' ? exit[a-81][b-90] :
+      group === 'tie' ? between[a%9] :
+      group === 'cross' ? entry[a][b-9] : within[slot(a)][slot(b)];
+    const segment = k === 0 ? 'L' : 'Q' + xy([
+      (p[0]+q[0])/2 - k*(q[1]-p[1]),
+      (p[1]+q[1])/2 + k*(q[0]-p[0])
+    ]) + ' ';
     return 'M' + xy(p) + segment + xy(q);
   }
   // Draw each edge once. Batch by highlight group in the interactive view.
@@ -83,13 +101,14 @@ function drawGraph(svg) {
     '<path ' + attrs + ' d="' + parts.join('') + '"/>');
   const nodes = points.map((point,i) => {
     const type = i >= 90 ? 'goal' : i < 9 ? 'origin' : 'site';
-    const r = i >= 90 ? 6.25 : i < 9 ? 5.15 : 4.25;
+    const rim = i < 90 && slot(i) === 8;
+    const r = i >= 90 ? 6 : rim ? 5.1 : i < 9 ? 4.65 : 4.05;
     const [cx,cy] = xy(point).split(' ');
     let data = '';
     if (detailed) data = type === 'site'
       ? ' data-layer="' + Math.floor(i/9) + '" data-track="' + (i%9) + '"'
       : ' data-ends="' + ends[i].join(' ') + '"';
-    return '<circle class="vertex '+type+'"'+data+' cx="'+cx+'" cy="'+cy+'" r="'+r+'"/>';
+    return '<circle class="vertex '+type+(rim ? ' rim' : '')+'"'+data+' cx="'+cx+'" cy="'+cy+'" r="'+r+'"/>';
   });
   const labels = !detailed ? [] : ['X', 'Y'].map((name, i) =>
     '<text aria-hidden="true" class="graph-label" x="'+points[90+i][0]+'" y="24">'+name+'</text>');

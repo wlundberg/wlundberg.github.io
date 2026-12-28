@@ -13,9 +13,9 @@
   <meta property="og:description" content="Graph theory, combinatorics and formal proofs in Lean 4.">
   <link rel="icon" href="assets/mark.svg?v=2" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
   <script>try { if (localStorage.getItem('wl-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch {}</script>
-  <script defer src="graph.js?v=3"></script>
+  <script defer src="graph.js?v=4"></script>
   <script defer src="site.js?v=4"></script>
   <script type="application/ld+json">
   {
@@ -129,7 +129,7 @@
     <div class="dialog-body">
       <button type="button" class="icon-btn close" aria-label="Close graph" autofocus><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button>
       <div class="explorer" data-mode="all">
-        <svg class="graph" role="img" viewBox="-192 -192 384 384" aria-label="Graph J9. Nine sources in the upper right, nine layers clockwise, and two adjacent targets in the center."></svg>
+        <svg class="graph" role="img" viewBox="-192 -192 384 384" aria-label="Graph J9. Nine sources on the spiral arm starting at the top, then nine layers clockwise and two adjacent targets at the center."></svg>
         <div>
           <h2 id="graph-title">The graph <i>J<sub>9</sub></i></h2>
           <p class="graph-properties">92 vertices, 493 edges, diameter&nbsp;10</p>
@@ -141,7 +141,7 @@
             <button type="button" data-mode="targets" aria-pressed="false">Targets</button>
           </div>
           <div class="explanation" aria-live="polite">
-            <p data-part="all">The nine larger blue dots on the upper right spoke are the sources. Follow the nine layers clockwise. The last layer connects to the two orange targets in the center.</p>
+            <p data-part="all">The spiral arm starting at the top holds the nine sources. Moving clockwise around the rim, each of the next nine arms is one layer. The last layer connects to the two orange targets.</p>
             <p data-part="sources" hidden>Each of the nine highlighted sources starts with 240 pebbles. The other vertices are empty. That gives 2,160 pebbles in total.</p>
             <div data-part="layers" hidden>
               <div class="layer-select">

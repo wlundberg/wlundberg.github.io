@@ -117,16 +117,15 @@ body a:hover, .actions button:hover { text-decoration-color: currentColor }
 #view-graph { width: 100%; display: block; cursor: zoom-in }
 #view-graph::after { content: ''; position: absolute; inset: 0 }
 .graph { display: block; width: 100%; overflow: visible; aspect-ratio: 1 }
-.edge { fill:none; stroke:var(--edge); stroke-width:.9; opacity:.50 }
-.edge.source { stroke-width:.96; opacity:.56 }
-.edge.tie { stroke-width:1; opacity:.48 }
-.edge.cross { stroke-width:.81; opacity:.36 }
-.edge.target { stroke-width:1.04; opacity:.66 }
-.edge.pair { stroke:var(--target); opacity:1; stroke-width:1.85 }
+.edge { fill:none; stroke:var(--edge); stroke-width:.92; opacity:.44 }
+.edge.tie { stroke-width:.98; opacity:.39 }
+.edge.cross { stroke-width:.84; opacity:.245 }
+.edge.target { stroke-width:1.02; opacity:.50 }
+.edge.pair { stroke:var(--target); opacity:.98; stroke-width:1.85 }
 .vertex { fill:var(--node); stroke:var(--paper); stroke-width:1.15 }
-.vertex.origin { fill:var(--outer) }
+.vertex.origin,.vertex.rim { fill:var(--outer) }
 .vertex.goal { fill:var(--target) }
-#view-graph:hover .edge.layer { opacity:.62 }
+#view-graph:hover :is(.edge.layer,.edge.source) { opacity:.54 }
 figcaption { margin-top: .65rem; color: var(--quiet); font: 400 1rem/1.35 var(--serif) }
 figcaption i { margin-right: .12em }
 figcaption .icon { display:inline-block; width:.93rem; height:.93rem; vertical-align: -.1em; margin-left: .3em }
@@ -201,8 +200,8 @@ pre { margin-top: 1.25rem; padding: 1rem; background: var(--highlight); color: v
 .explorer:not([data-mode="all"]) .vertex { opacity:.23 }
 .explorer[data-mode="sources"] .origin,
 .explorer[data-mode="layers"] .vertex.selected,
-.explorer[data-mode="lanes"] .vertex.traced,
-.explorer[data-mode="targets"] .goal { opacity:1; fill:var(--target); r:6px }
+.explorer[data-mode="lanes"] .vertex.traced { opacity:1; fill:var(--target); r:5.3px }
+.explorer[data-mode="targets"] .goal { opacity:1; fill:var(--target) }
 .explorer[data-mode="sources"] .source,
 .explorer[data-mode="layers"] .edge.selected,
 .explorer[data-mode="targets"] .target,
