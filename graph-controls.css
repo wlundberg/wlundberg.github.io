@@ -1,5 +1,6 @@
-/* The default dialog margin would consume another 38px on phones. */
-#graph-dialog { max-width:100% }
+/* Use the available width on phones. Following a selection in the zoomed
+   drawing must not make the browser scroll the controls along with it. */
+#graph-dialog { max-width:100%; overflow-anchor:none }
 /* Keep the drawing still as its controls change. In 2D only line contrast
    is visible. The 3D tap controls share a row with the gesture hint. */
 .graph-panel { container-type:inline-size }
@@ -69,3 +70,85 @@
   .explorer .graph { max-width:max(10rem,calc(100dvh - 10.5rem)) }
   #rotate-hint { display:flex }
 }
+
+/* Preserve the fade between modes, but follow every slider input immediately. */
+.explorer.scrubbing :is(.edge,.vertex) { transition:none }
+.layer-select { display:block; --mark:var(--accent) }
+[data-part="lanes"] .layer-select { --mark:var(--lane) }
+#track-description { display:grid }
+#track-description span { grid-area:1/1 }
+#track-description span:not(.current) { visibility:hidden }
+.layer-select label {
+  display:flex; align-items:baseline; justify-content:space-between;
+  line-height:1.45; color:var(--ink);
+}
+.layer-select label > span { color:var(--mark); font-weight:580 }
+.layer-select .scale {
+  position:relative; height:3.5rem; margin-top:.15rem;
+  user-select:none; -webkit-user-select:none;
+}
+/* Inset the end marks by half the native thumb width. The entire row,
+   including the numbers, is a touch target. */
+.layer-select input {
+  position:absolute; inset:0; width:100%; height:100%; padding:0;
+  appearance:none; -webkit-appearance:none; background:transparent;
+  border:0; cursor:grab; touch-action:pan-y; -webkit-tap-highlight-color:transparent;
+}
+.layer-select input:active { cursor:grabbing }
+.layer-select input::-webkit-slider-thumb {
+  -webkit-appearance:none; width:1.5rem; height:2.75rem; background:transparent; border:0;
+}
+.layer-select input::-moz-range-thumb {
+  width:1.5rem; height:2.75rem; background:transparent; border:0;
+}
+.layer-select input::-moz-range-track { background:transparent }
+.layer-select .marks {
+  position:absolute; inset:0 .75rem; pointer-events:none; font-variant-numeric:tabular-nums;
+}
+.marks::before, .marks::after, .marks span::before {
+  content:""; position:absolute; border-radius:1rem;
+}
+.marks::before {
+  left:0; right:0; top:1.3rem; height:3px; transform:translateY(-50%);
+  background:linear-gradient(to right, var(--mark) var(--at), var(--hair) var(--at));
+}
+.marks span {
+  position:absolute; top:1.3rem; transform:translateX(-50%);
+  padding-top:1rem; font-size:.8rem; line-height:1.35; color:var(--quiet);
+}
+.marks span::before {
+  left:50%; top:0; transform:translate(-50%,-50%); width:6px; height:6px;
+  background:color-mix(in srgb,var(--hair) 35%,var(--quiet));
+}
+.marks .past::before { background:var(--mark) }
+.marks .current { font-weight:650; color:var(--mark) }
+.marks::after {
+  left:var(--at); top:1.3rem; transform:translate(-50%,-50%);
+  width:.94rem; height:.94rem; background:var(--mark); box-shadow:0 0 0 3px var(--paper);
+}
+.scale:is(:hover,:active,:focus-within) .marks::after {
+  box-shadow:0 0 0 3px var(--paper), 0 0 0 6px color-mix(in srgb,var(--mark) 19%,transparent);
+}
+@media (forced-colors:active) {
+  .layer-select .marks {
+    forced-color-adjust:none; --mark:Highlight; --paper:Canvas; --hair:GrayText; --quiet:CanvasText;
+  }
+}
+
+.graph-links { column-gap:.9rem }
+#reuse-figure {
+  display:inline-flex; align-items:center; min-height:2.45rem;
+  color:var(--accent); font-size:.875rem; font-weight:490; letter-spacing:-.008em;
+}
+#reuse-figure::after {
+  content:""; width:.42em; height:.42em; margin:-.2em .15em 0 .55em;
+  border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(45deg);
+}
+#reuse-figure[aria-expanded=true]::after { transform:rotate(225deg); margin-top:.22em }
+#reuse-figure:hover { text-decoration:underline; text-underline-offset:.24em }
+.figure-credit { display:block; color:var(--quiet); font:400 .82rem/1.6 var(--sans) }
+.figure-credit a { color:var(--accent); text-decoration:underline; text-underline-offset:.2em }
+.figure-credit.static-credit { display:none }
+.figure-fallback ~ figcaption .static-credit { display:block }
+#coverage .figure-credit { margin-top:.6rem }
+#figure-credit { margin-top:.4rem; border-top:1px solid var(--hair); padding-top:.7rem; scroll-margin-bottom:.8rem }

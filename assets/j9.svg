@@ -1,6 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-192 -192 384 384" width="384" height="384">
 <title>J9 · 92 vertices and 493 edges</title>
 <desc>Nine source circles form layer 0. Layers 1–9 run clockwise toward the adjacent orange targets X and Y.</desc>
+<metadata xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+  <rdf:RDF>
+    <cc:Work rdf:about="">
+      <dc:title>Graph J₉</dc:title>
+      <dc:creator>William Lundberg</dc:creator>
+      <dc:rights>© 2026 William Lundberg · CC BY 4.0</dc:rights>
+      <dc:source rdf:resource="https://wlundberg.github.io/target-pebbling-conjecture/"/>
+      <cc:license rdf:resource="https://creativecommons.org/licenses/by/4.0/"/>
+    </cc:Work>
+  </rdf:RDF>
+</metadata>
 <!-- Static fallback generated from the same graph.js thumbnail as both pages. -->
 <style>
 svg{--edge:#3765c2;--node:#2553a2;--source:#183c78;--target:#c74a1b;--paper:#fffefc}

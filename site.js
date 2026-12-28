@@ -115,45 +115,91 @@ function labelGraph(svg) {
   }
 }
 
+// The native range handles touch, keyboard and pointer input. Its value
+// drives the tick marks and graph together, before the next paint.
+function markRange(input, names, select) {
+  const marks = document.createElement('div');
+  marks.className = 'marks';
+  marks.setAttribute('aria-hidden', 'true');
+  const ticks = names.map((name, i) => {
+    const tick = document.createElement('span');
+    tick.textContent = name;
+    tick.style.left = (100 * i / (names.length - 1)) + '%';
+    marks.append(tick);
+    return tick;
+  });
+  input.before(marks);
+  function update() {
+    const index = input.valueAsNumber - Number(input.min);
+    marks.style.setProperty('--at', ticks[index].style.left);
+    ticks.forEach((tick, i) => {
+      tick.className = i === index ? 'current' : i < index ? 'past' : '';
+    });
+    select(input.value, names[index]);
+  }
+  input.addEventListener('input', () => {
+    input.closest('.explorer').classList.add('scrubbing');
+    update();
+  });
+  return () => {
+    input.value = input.min;
+    update();
+  };
+}
+
 function initExplorer(explorer) {
   labelGraph(explorer.querySelector('.graph'));
   const modes = explorer.querySelectorAll('.choices button');
   const layerControl = $('layer');
   const layeredParts = explorer.querySelectorAll('[data-layer]');
-  function selectLayer() {
-    const value = layerControl.value;
+  const resetLayer = markRange(layerControl, Array.from({length:9}, (_,i) => i+1), value => {
     $('layer-number').textContent = value;
     layerControl.setAttribute('aria-valuetext', value+' of 9');
     for (const part of layeredParts) part.classList.toggle('selected', part.dataset.layer === value);
-  }
-  layerControl.addEventListener('input', selectLayer);
+  });
   const trackControl = $('track');
   const trackParts = explorer.querySelectorAll('[data-track]');
   const endpoints = explorer.querySelectorAll('[data-ends]');
-  function selectTrack() {
-    const track = laneOrder[Number(trackControl.value)];
-    const kind = 'XYP'[Math.floor(track/3)];
-    const name = kind + '₀₁₂'[track%3];
-    $('track-name').textContent = name;
-    trackControl.setAttribute('aria-valuetext', 'Lane '+kind+' '+(track%3));
-    for (const part of trackParts) part.classList.toggle('traced', part.dataset.track === String(track));
-    for (const node of endpoints) node.classList.toggle('linked', node.dataset.ends.split(' ').includes(String(track)));
-    $('track-description').textContent = 'This lane links one vertex in each of layers 1–9. ' + (kind === 'P'
+  const laneNames = laneOrder.map(track => 'XYP'[Math.floor(track/3)] + '₀₁₂'[track%3]);
+  // Stack the three possible descriptions in one grid cell. Switching from
+  // a short description to a longer one must never move a slider mid-drag.
+  const descriptions = ['X','Y','P'].map(kind => {
+    const text = document.createElement('span');
+    text.dataset.kind = kind;
+    text.textContent = 'This lane links one vertex in each of layers 1–9. ' + (kind === 'P'
       ? 'Four sources connect to its start. Its end connects to both X and Y.'
       : 'Six sources connect to its start. Its last vertex has just one neighbor in layer 10, '+kind+'.');
-  }
-  trackControl.addEventListener('input', selectTrack);
+    $('track-description').append(text);
+    return text;
+  });
+  const resetTrack = markRange(trackControl, laneNames, (value, name) => {
+    const track = laneOrder[value];
+    const kind = name[0];
+    $('track-name').textContent = name;
+    trackControl.setAttribute('aria-valuetext', kind+' '+(track%3));
+    for (const part of trackParts) part.classList.toggle('traced', part.dataset.track === String(track));
+    for (const node of endpoints) node.classList.toggle('linked', node.dataset.ends.split(' ').includes(String(track)));
+    for (const text of descriptions) text.classList.toggle('current', text.dataset.kind === kind);
+  });
   function highlight(mode) {
+    explorer.classList.remove('scrubbing');
     explorer.dataset.mode = mode;
     for (const button of modes) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
     for (const p of explorer.querySelectorAll('[data-part]')) p.hidden = p.dataset.part !== mode;
   }
   for (const button of modes) button.addEventListener('click', () => highlight(button.dataset.mode));
+  const reuse = $('reuse-figure');
+  const credit = $('figure-credit');
+  function showCredit(open) {
+    reuse.setAttribute('aria-expanded', String(open));
+    credit.hidden = !open;
+    if (open) credit.scrollIntoView({block:'nearest', behavior:'instant'});
+  }
+  reuse.addEventListener('click', () => showCredit(credit.hidden));
   $('view-graph').addEventListener('click', () => {
-    layerControl.value = '1';
-    selectLayer();
-    trackControl.value = '0';
-    selectTrack();
+    showCredit(false);
+    resetLayer();
+    resetTrack();
     highlight('all');
     $('graph-dialog').showModal();
   });

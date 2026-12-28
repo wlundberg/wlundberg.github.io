@@ -32,9 +32,9 @@
     })();
   </script>
   <link rel="stylesheet" href="style.css?v=20">
-  <link rel="stylesheet" href="graph-controls.css?v=1">
+  <link rel="stylesheet" href="graph-controls.css?v=2">
   <script defer src="graph.js?v=4"></script>
-  <script defer src="site.js?v=12"></script>
+  <script defer src="site.js?v=13"></script>
   <script defer src="graph-views.js?v=6"></script>
   <script type="application/ld+json">
   {
@@ -125,6 +125,7 @@
         </button>
         <figcaption class="graph-caption">
           <span><i>J<sub>9</sub></i> (92 vertices, 493 edges)</span>
+          <span class="figure-credit static-credit">Graph drawing © 2026 William Lundberg · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></span>
           <span class="explore-label">
             <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m15.7 15.7 5 5M7.5 10.5h6M10.5 7.5v6"/></svg>
             Explore
@@ -214,15 +215,19 @@
             <p data-part="sources" hidden>The nine open circles mark the sources in layer&nbsp;0. Each starts with 240 pebbles, giving 2,160 in total. Every other vertex starts empty.</p>
             <div data-part="layers" hidden>
               <div class="layer-select">
-                <label for="layer">Interior layer <span id="layer-number">1</span> of 9</label>
-                <input type="range" id="layer" min="1" max="9" value="1" step="1">
+                <label for="layer">Interior layer <span aria-hidden="true"><span id="layer-number">1</span> of 9</span></label>
+                <div class="scale">
+                  <input type="range" id="layer" min="1" max="9" value="1" step="1">
+                </div>
               </div>
               <p>Just as in the source layer, each of these nine vertices is connected to the other eight. All nine start empty.</p>
             </div>
             <div data-part="lanes" hidden>
               <div class="layer-select">
-                <label for="track">Lane <span id="track-name">P₀</span></label>
-                <input type="range" id="track" min="0" max="8" value="0" step="1">
+                <label for="track">Lane <span id="track-name" aria-hidden="true">P₀</span></label>
+                <div class="scale">
+                  <input type="range" id="track" min="0" max="8" value="0" step="1">
+                </div>
               </div>
               <p id="track-description"></p>
             </div>
@@ -231,7 +236,13 @@
           <div class="graph-links">
             <a href="#details" id="read-result">Read the result</a>
             <a href="target-pebbling-conjecture/lundberg-target-pebbling-v2.pdf#page=17">Figure 5 (PDF)</a>
+            <button type="button" id="reuse-figure" aria-expanded="false" aria-controls="figure-credit">Reuse this figure</button>
           </div>
+          <p class="figure-credit" id="figure-credit" hidden>
+            <i>J<sub>9</sub></i> graph drawings (2D, 3D spiral and 3D rings) © 2026 William Lundberg.
+            Licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+            Credit the author, link to the <a href="https://wlundberg.github.io/target-pebbling-conjecture/">source</a> and license, and indicate any changes.
+          </p>
         </div>
       </div>
     </div>
