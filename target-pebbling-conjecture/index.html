@@ -13,9 +13,12 @@
   <meta property="og:url" content="https://wlundberg.github.io/target-pebbling-conjecture/">
   <meta property="og:description" content="William Lundberg’s 92-vertex counterexample, with interactive figures and the formal proof in Lean 4.">
   <meta name="citation_title" content="A counterexample to the target pebbling conjecture">
-  <meta name="citation_author" content="Lundberg, William">
+  <meta name="citation_author" content="William Lundberg">
   <meta name="citation_publication_date" content="2026/12/26">
-  <meta name="citation_pdf_url" content="https://hexagonmath.org/pdf/2612.08613v1">
+  <meta name="citation_language" content="en">
+  <meta name="citation_technical_report_institution" content="Hexagon">
+  <meta name="citation_technical_report_number" content="hexagon:2612.08613v1">
+  <meta name="citation_pdf_url" content="https://wlundberg.github.io/target-pebbling-conjecture/lundberg-target-pebbling-v1.pdf">
   <meta name="citation_abstract_html_url" content="https://wlundberg.github.io/target-pebbling-conjecture/">
   <link rel="icon" href="../assets/mark.svg?v=2" type="image/svg+xml">
   <link rel="preload" href="../assets/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
@@ -37,7 +40,7 @@
     "inLanguage": "en",
     "url": "https://wlundberg.github.io/target-pebbling-conjecture/",
     "sameAs": "https://hexagonmath.org/2612.08613v1",
-    "encoding": {"@type": "MediaObject", "contentUrl": "https://hexagonmath.org/pdf/2612.08613v1", "encodingFormat": "application/pdf"},
+    "encoding": {"@type": "MediaObject", "contentUrl": "https://wlundberg.github.io/target-pebbling-conjecture/lundberg-target-pebbling-v1.pdf", "encodingFormat": "application/pdf"},
     "subjectOf": {"@type": "SoftwareSourceCode", "name": "Lean 4 formalization", "codeRepository": "https://github.com/wlundberg/target-pebbling-lean4"}
   }
   </script>
@@ -77,7 +80,7 @@
           </div>
           <p class="lead">On the graph <i>J<sub>9</sub></i>, it is harder to deliver one pebble to each of two particular vertices than to deliver two pebbles to any single vertex.</p>
           <div class="paper-links">
-            <a class="pdf-link" href="https://hexagonmath.org/pdf/2612.08613v1">
+            <a class="pdf-link" href="https://wlundberg.github.io/target-pebbling-conjecture/lundberg-target-pebbling-v1.pdf">
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2.5H6A1.5 1.5 0 0 0 4.5 4v16A1.5 1.5 0 0 0 6 21.5h12a1.5 1.5 0 0 0 1.5-1.5V8.5zM13.5 2.5v6h6M8.5 13h7m-7 4h5"/></svg>
               Paper (PDF)
             </a>
@@ -113,7 +116,7 @@
       <section class="spread" id="proof" aria-labelledby="proof-heading">
         <div class="marginal">
           <h2 id="proof-heading">Proof idea</h2>
-          <a href="https://hexagonmath.org/pdf/2612.08613v1#page=15">Section 6.2 <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+          <a href="https://wlundberg.github.io/target-pebbling-conjecture/lundberg-target-pebbling-v1.pdf#page=15">Section 6.2 <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
         </div>
         <div class="reading">
           <p>A pebbling move takes two pebbles from one vertex and puts one on a neighbor. The <a href="https://arxiv.org/abs/0905.3949">2009 conjecture</a> asks whether, for a fixed number of pebbles to deliver, some single destination is always at least as hard as any split target.</p>
@@ -148,7 +151,7 @@
           <p>Give each pebble at the intersection <i>s</i> weight 1 and every other source pebble weight 2. The total starting weight is</p>
           <p class="equation">240 × (1 + 8 × 2) = 4,080.</p>
           <p>The proof assigns weights to the remaining vertices so that no move can increase the total. Each final move consumes two pebbles weighing 1,024 each. The two deliveries use disjoint sets of starting pebbles, so together they require at least 4,096 units of weight. The starting position falls short by 16.</p>
-          <p>For a single destination, a separate argument groups pebbles into pairs and, in some cases, groups of four. It shows that every placement of 2,159 pebbles can deliver two to any one vertex. Yet the 2,160 pebbles above cannot reach both destinations at once. This is the counterexample in <a href="https://hexagonmath.org/pdf/2612.08613v1#page=17">Corollary 6.6</a>.</p>
+          <p>For a single destination, a separate argument groups pebbles into pairs and, in some cases, groups of four. It shows that every placement of 2,159 pebbles can deliver two to any one vertex. Yet the 2,160 pebbles above cannot reach both destinations at once. This is the counterexample in <a href="https://wlundberg.github.io/target-pebbling-conjecture/lundberg-target-pebbling-v1.pdf#page=17">Corollary 6.6</a>.</p>
         </div>
       </section>
 
@@ -200,7 +203,7 @@
           </div>
           <div class="graph-links">
             <a href="#proof" id="read-result">How the proof works</a>
-            <a href="https://hexagonmath.org/pdf/2612.08613v1#page=17">Corollary 6.6 (PDF)</a>
+            <a href="https://wlundberg.github.io/target-pebbling-conjecture/lundberg-target-pebbling-v1.pdf#page=17">Corollary 6.6 (PDF)</a>
           </div>
         </div>
       </div>
