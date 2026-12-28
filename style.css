@@ -417,6 +417,10 @@ pre { margin-top: 1.25rem; padding: 1rem; background: var(--highlight); color: v
 @media (max-width:309px) {
   .choices { justify-content:center; column-gap:1.55rem }
 }
+/* Switch colors in one frame without interrupting graph opacity changes. */
+.switching-theme :is(button,a,summary) { transition: none }
+.switching-theme .explorer :is(.edge,.vertex) { transition-property: opacity }
+
 @media (prefers-reduced-motion: reduce) {
   :root { scroll-behavior: auto }
   *,*::before,*::after { transition:none !important }

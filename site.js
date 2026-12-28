@@ -8,7 +8,14 @@ function initTheme() {
 
   function apply() {
     const dark = choice === 'dark' || (choice !== 'light' && system?.matches);
-    root.dataset.theme = dark ? 'dark' : 'light';
+    const theme = dark ? 'dark' : 'light';
+    if (root.dataset.theme !== theme) {
+      root.classList.add('switching-theme');
+      root.dataset.theme = theme;
+      // Resolve the new colors before restoring interaction transitions.
+      void root.offsetWidth;
+      root.classList.remove('switching-theme');
+    }
     button.title = dark ? 'Switch to light theme' : 'Switch to dark theme';
     button.setAttribute('aria-label', button.title);
   }
