@@ -38,6 +38,15 @@ $('cite').addEventListener('click', () => {
 });
 const explorer = document.querySelector('.explorer');
 const modes = explorer.querySelectorAll('.choices button');
+const layerControl = $('layer');
+const layeredParts = explorer.querySelectorAll('[data-layer]');
+function selectLayer() {
+  const value = layerControl.value;
+  $('layer-number').textContent = value;
+  layerControl.setAttribute('aria-valuetext', value+' of 9');
+  for (const part of layeredParts) part.classList.toggle('selected', part.dataset.layer === value);
+}
+layerControl.addEventListener('input', selectLayer);
 function highlight(mode) {
   explorer.dataset.mode = mode;
   for (const button of modes) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
@@ -45,6 +54,8 @@ function highlight(mode) {
 }
 for (const button of modes) button.addEventListener('click', () => highlight(button.dataset.mode));
 $('view-graph').addEventListener('click', () => {
+  layerControl.value = '1';
+  selectLayer();
   highlight('all');
   $('graph-dialog').showModal();
 });

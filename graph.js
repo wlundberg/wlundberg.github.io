@@ -32,19 +32,31 @@ function drawGraph(svg) {
   });
   points.push([-13,0],[13,0]);
   const paths = {tie:[], layer:[], source:[], cross:[], target:[], pair:[]};
+  // Keep the overview as one drawing. Only the larger figure has layer controls.
+  const detailed = !!svg.closest('.explorer');
+  const layerLines = Array.from({length: 9}, () => []);
   for (const [a,b] of makeGraph()) {
     const set = a >= 90 ? 'pair' : b >= 90 ? 'target' : b < 9 ? 'source' :
       a < 9 ? 'cross' : Math.floor(a/9) === Math.floor(b/9) ? 'layer' : 'tie';
-    paths[set].push('M'+points[a].join(' ')+'L'+points[b].join(' '));
+    const line = 'M'+points[a].join(' ')+'L'+points[b].join(' ');
+    paths[set].push(line);
+    if (detailed && set === 'layer') layerLines[Math.floor(a/9)-1].push(line);
   }
   const lines = Object.entries(paths).map(([key,parts]) =>
     '<path class="edge '+key+'" d="'+parts.join('')+'"/>');
+  if (detailed) {
+    layerLines.forEach((parts,i) => lines.push(
+      '<path class="layer-trace" data-layer="'+(i+1)+'" d="'+parts.join('')+'"/>'));
+  }
   const nodes = points.map(([cx,cy],i) => {
     const type = i >= 90 ? 'goal' : i < 9 ? 'origin' : 'site';
     const j = i % 9;
     const r = i >= 90 ? 5.35 : [4.85,3.8,3.35,3.8,3.25,3.75,3.55,3.35,3.9][j];
-    return '<circle class="vertex '+type+' v'+j+'" cx="'+cx+'" cy="'+cy+'" r="'+r+'"/>';
+    const layer = detailed && type === 'site' ? ' data-layer="'+Math.floor(i/9)+'"' : '';
+    return '<circle class="vertex '+type+' v'+j+'"'+layer+' cx="'+cx+'" cy="'+cy+'" r="'+r+'"/>';
   });
-  svg.innerHTML = lines.join('') + nodes.join('');
+  const labels = !detailed ? [] : ['X', 'Y'].map((name, i) =>
+    '<text aria-hidden="true" class="graph-label" x="'+points[90+i][0]+'" y="-12">'+name+'</text>');
+  svg.innerHTML = lines.join('') + nodes.join('') + labels.join('');
 }
 if (typeof document !== 'undefined') document.querySelectorAll('.graph').forEach(drawGraph);
