@@ -86,7 +86,7 @@ function initGraphViews(explorer, saved) {
   let layout = 'flat', angles = layouts.flat.angles.slice();
   let current = flat, frame = 0, transition = null;
   const layerNumbers = svg.querySelectorAll('.arm-label');
-  let numberOpacity = 1;
+  let flatFraction = 1;
   const pointers = new Map();
   const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
   const directions = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]};
@@ -210,13 +210,23 @@ function initGraphViews(explorer, saved) {
     t = clamp(t, 0, 1);
     return t * t * (3 - 2 * t);
   }
-  function setNumberOpacity(value) {
-    if (numberOpacity === value) return;
-    numberOpacity = value;
-    for (const label of layerNumbers) label.style.opacity = value;
+  function setFlatFraction(value) {
+    if (value === 0 && flatFraction === 0) return;
+    flatFraction = value;
+    // The first quarter of the morph from 3D has no recognizable arms.
+    // Follow the same curve in either direction and finish with the vertices.
+    const opacity = Math.max(0, (value - .25) / .75) ** 2;
+    // Keep the numbers on the rim while the camera returns from a crop.
+    const rim = view.zoom !== 1 && opacity > 0
+      ? `translate(${view.x} ${view.y}) scale(${1/view.zoom})` : null;
+    for (const label of layerNumbers) {
+      label.style.opacity = opacity;
+      if (rim) label.setAttribute('transform', rim);
+      else if (label.hasAttribute('transform')) label.removeAttribute('transform');
+    }
   }
   function finishTransition() {
-    setNumberOpacity(layout === 'flat' ? 1 : 0);
+    setFlatFraction(layout === 'flat' ? 1 : 0);
     transition = null;
     svg.removeAttribute('data-moving');
   }
@@ -228,27 +238,19 @@ function initGraphViews(explorer, saved) {
     const dest = layout === 'flat' ? flat : project();
     const endPose = labelPose(dest, !transition);
     if (transition) {
-      const {start, from, startPose, startView, startOpacity} = transition;
+      const {start, from, startPose, startView, startFlatFraction} = transition;
       const t = Math.max(0, (now - start) / 520);
       if (t < 1) {
         const k = ease(t);
         const blend = (v, end) => v + (end - v) * k;
         const labels = startPose.map((v,i) => blend(v, endPose[i]));
         labels[0] = startPose[0] + shortest(endPose[0] - startPose[0]) * k;
-        // Frame the full rim before revealing its numbers. Use the same clock
-        // as the vertices, even when a second click reverses the transition.
-        const returning = layout === 'flat';
-        const cropped = returning && startView?.zoom > 1;
-        const reveal = cropped ? .58 : .32;
         if (startView) {
-          const remaining = 1 - (cropped ? ease(t / reveal) : k);
+          const cropped = layout === 'flat' && startView.zoom > 1;
+          const remaining = 1 - (cropped ? ease(t / .58) : k);
           setView(1 + (startView.zoom - 1) * remaining, startView.x * remaining, startView.y * remaining);
         }
-        if (returning) {
-          setNumberOpacity(startOpacity + (1 - startOpacity) * ease((t - reveal) / (.86 - reveal)));
-        } else {
-          setNumberOpacity(startOpacity * (1 - ease(t / .42)));
-        }
+        setFlatFraction(blend(startFlatFraction, layout === 'flat' ? 1 : 0));
         draw(from.map((p,i) => p.map((v,j) => blend(v,dest[i][j]))), labels, true);
         frame = requestAnimationFrame(update);
         return;
@@ -263,15 +265,15 @@ function initGraphViews(explorer, saved) {
     cancelAnimationFrame(frame);
     subject = [];
     if (!animate || reducedMotion?.matches) {
-      finishTransition();
       setView(1,0,0);
+      finishTransition();
       const dest = layout === 'flat' ? flat : project();
       draw(dest, labelPose(dest, false));
       return;
     }
     svg.setAttribute('data-moving', '');
     transition = {start:performance.now(), from:current, startPose:pose,
-      startView:view.zoom === 1 ? null : view, startOpacity:numberOpacity};
+      startView:view.zoom === 1 ? null : view, startFlatFraction:flatFraction};
     frame = requestAnimationFrame(update);
   }
 
