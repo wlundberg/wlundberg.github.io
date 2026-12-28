@@ -1,6 +1,6 @@
 # William Lundberg
 
-Personal research website of William Lundberg, an independent researcher interested in mathematics and artificial intelligence.
+Personal research website of William Lundberg, an independent researcher interested in artificial intelligence and mathematics.
 
 - [Website](https://wlundberg.github.io/)
 - [Research](https://wlundberg.github.io/research/)
