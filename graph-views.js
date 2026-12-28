@@ -380,11 +380,12 @@ function initGraphViews(explorer, saved) {
     }
     subject = [];
     const box = svg.getBoundingClientRect();
-    const shift = (key, origin) => {
-      const center = origin + box.width/2;
-      return (2*half / box.width) * ((previous[key]-center)/view.zoom - (point[key]-center)/zoom);
-    };
-    setView(zoom, view.x + shift('clientX', box.left), view.y + shift('clientY', box.top));
+    // The square viewBox fits the height in both square and wide frames.
+    const unit = 2*half / box.height;
+    const shift = (key, center) =>
+      unit * ((previous[key]-center)/view.zoom - (point[key]-center)/zoom);
+    setView(zoom, view.x + shift('clientX', box.left + box.width/2),
+      view.y + shift('clientY', box.top + box.height/2));
   }
   svg.addEventListener('wheel', e => {
     if (layout === 'flat' || !e.deltaY) return;
@@ -435,7 +436,7 @@ function initGraphViews(explorer, saved) {
       return;
     }
     const dx = e.clientX - last.clientX, dy = e.clientY - last.clientY;
-    const unit = 4.4 / (svg.getBoundingClientRect().width * view.zoom);
+    const unit = 4.4 / (svg.getBoundingClientRect().height * view.zoom);
     const c = cos(angles[2]), s = sin(angles[2]);
     turn((dx*c + dy*s) * unit, (dx*s - dy*c) * unit);
   });

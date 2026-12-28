@@ -280,7 +280,8 @@ pre { margin-top: 1.25rem; padding: 1rem; background: var(--highlight); color: v
 }
 .graph-panel { min-width:0 }
 .explorer .graph {
-  max-width:min(69dvh,38rem); margin:0 auto; overflow:hidden;
+  --graph-limit:min(69dvh,38rem);
+  max-width:var(--graph-limit); margin:0 auto; overflow:hidden;
   user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent;
 }
 .layout-switch:not([hidden]) {
@@ -384,6 +385,16 @@ pre { margin-top: 1.25rem; padding: 1rem; background: var(--highlight); color: v
 
 @media (min-width: 1031px) {
   .explorer h2 { font-size: 2.1rem }
+}
+@media screen and (min-width:1031px) and (pointer:fine) {
+  /* Keep the square viewBox centered at its original scale. Show 6% more
+     on either side in 3D, including while zooming back out to 2D. */
+  .graph-panel > .graph:is([tabindex],[data-moving]) {
+    --aspect:1.12;
+    --frame-width:calc(min(100%,var(--graph-limit)) * var(--aspect));
+    width:var(--frame-width); max-width:none; aspect-ratio:var(--aspect);
+    margin-inline:calc((100% - var(--frame-width)) / 2);
+  }
 }
 @media (max-width: 1030px) {
   .frame { width: 88% }
@@ -492,7 +503,7 @@ pre { margin-top: 1.25rem; padding: 1rem; background: var(--highlight); color: v
   #graph-dialog .dialog-body { padding: .8rem clamp(.5rem,calc(10vw - 3rem),2rem) }
   #graph-dialog .close { --inset: .4rem }
   .explorer { grid-template-columns: minmax(0,1fr) clamp(17rem,49vw,26rem); gap: 1.1rem }
-  .explorer .graph { width:100%; max-width:max(11rem,calc(100dvh - 8.5rem)) }
+  .explorer .graph { width:100%; --graph-limit:max(11rem,calc(100dvh - 8.5rem)) }
   .layout-switch button { padding-inline:.55rem; font-size:.8rem }
   .rotation-tools { font-size:.72rem; gap:.5rem }
   #rotate-hint { display:block }
