@@ -53,10 +53,6 @@
 .paper-links .pdf-link:hover { background: color-mix(in srgb, var(--accent) 78%, var(--ink)) }
 .paper-links a:not(.pdf-link):hover, .paper-links button:hover { text-decoration: underline; text-underline-offset: .27em }
 .paper .hero-figure { width: 100%; max-width: 23rem }
-.paper .hero-figure figcaption { margin-top: .5rem; font: 450 .9rem/1.5 var(--sans); color: var(--accent) }
-.paper .hero-figure figcaption i { font-size: 1.18em }
-.paper figcaption .icon { margin: 0 .22em 0 0; width: 1.08rem; height: 1.08rem; vertical-align: -.2em }
-.paper #view-graph:is(:hover, :focus-visible) + figcaption { text-decoration: underline; text-underline-offset: .22em }
 .paper .spread { grid-template-columns: 24% minmax(0, 1fr); align-items: start; padding: 2.55rem 0 2.7rem }
 .marginal h2 { font-size: 1.84rem; line-height: 1.24 }
 .marginal a { display: inline-flex; gap: .28rem; align-items: center; padding: .48rem 0; color: var(--accent); font-size: .835rem }
@@ -148,7 +144,6 @@
   .paper-links .pdf-link { padding: 0 .7rem }
   .paper-links .icon { width: 1.04rem; height: 1.04rem }
   .paper .hero-figure { width: min(85%,19rem) }
-  .paper .hero-figure figcaption { font-size: .855rem }
   .paper .spread { grid-template-columns: minmax(0,1fr); gap: .85rem; padding: 1.95rem 0 }
   .marginal { display:flex; flex-wrap:wrap; align-items:baseline; gap: .15rem 1rem; justify-content:space-between }
   .marginal h2 { font-size: 1.63rem }

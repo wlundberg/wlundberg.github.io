@@ -85,9 +85,11 @@
     }
   };
   let layout = 'flat', angles = layouts.flat.angles.slice();
-  let current = flat, frame = 0, drag = null, transition = null;
+  let current = flat, frame = 0, transition = null;
+  const pointers = new Map();
+  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
   const directions = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]};
-  const held = new Set(), pending = [0,0];
+  const held = new Set(), taps = [0,0], pending = [0,0];
   let keyTime = null;
 
   // Project into the same square viewBox at every screen size.
@@ -114,65 +116,70 @@
         }
       }
     }
-    const nodes = rotated.slice(0, vertices.length);
-    const xs = nodes.map(p => p[0]), ys = nodes.map(p => p[1]);
-    const l = Math.min(...xs), r = Math.max(...xs), t = Math.min(...ys), b = Math.max(...ys);
-    const scale = 374 / Math.max(r - l, b - t, layout === 'rings' ? 240 : 300);
+    // Use smooth extrema (log-sum-exp) so changing the outermost vertex
+    // or the limiting axis doesn't create a corner in the camera motion.
+    // Only the 92 vertices determine the frame, never curve controls.
+    const softness = 15;
+    function extent(axis, sign) {
+      let sum = 0;
+      for (let i = 0; i < vertices.length; i++) {
+        sum += Math.exp(sign * rotated[i][axis] / softness);
+      }
+      return sign * softness * Math.log(sum);
+    }
+    const l = extent(0,-1), r = extent(0,1), t = extent(1,-1), b = extent(1,1);
+    const minimum = layout === 'rings' ? 240 : 300;
+    const span = softness * Math.log(Math.exp((r-l)/softness) +
+      Math.exp((b-t)/softness) + Math.exp(minimum/softness));
+    const scale = 374 / span;
     return rotated.map(([x,y,z]) => [(x - (l+r)/2) * scale, (y - (t+b)/2) * scale, z]);
   }
 
-  // Follow each target without delay. Only the angle of its label can
-  // change, so the letters stay upright at a fixed distance from the dots.
-  const labelAngles = [PI/2, PI/2];
+  // The axis points from Y to X. The other angles are the deviations
+  // from that axis and its opposite. In 2D both letters sit below the dots.
   const shortest = a => Math.atan2(sin(a), cos(a));
-  let labelTime = 0;
-  function labelTargets(coords, moving) {
-    const now = performance.now();
-    const dt = Math.min(34, now - labelTime);
-    labelTime = now;
+  let pose = [PI, -PI/2, PI/2];
+  function labelPose(coords, rotating = true) {
+    if (coords === flat) return [PI, -PI/2, PI/2];
     const [x0,y0] = coords[90], [x1,y1] = coords[91];
-    const axis = Math.atan2(y0-y1, x0-x1);
-    // As the targets pass in front of one another, the projected axis
-    // can reverse. Turn the labels together instead of through each other.
-    const previousAxis = labelAngles[0] + shortest(labelAngles[1] + PI - labelAngles[0]) / 2;
-    const swing = shortest(axis - previousAxis);
-    const together = Math.abs(swing) > PI/2 && Math.cos(labelAngles[1]-labelAngles[0]) < 0;
-    let settling = false;
-    targets.forEach((label, i) => {
-      const [x,y] = coords[90+i];
-      const previous = labelAngles[i];
-      const away = axis + i * PI;
-      let best = away, clearance = -Infinity;
-      // Prefer opposite sides of the pair. Keep the current side of an
-      // obstruction until the other side offers appreciably more space.
+    let axis = Math.atan2(y0-y1, x0-x1);
+    // At an end-on view the axis is undefined. Turn both letters together
+    // through the reversal while their dots are nearly superimposed.
+    const [lx0,ly0] = current[90], [lx1,ly1] = current[91];
+    const travel = Math.hypot((x0-x1)-(lx0-lx1), (y0-y1)-(ly0-ly1));
+    if (rotating && Math.hypot(x0-x1, y0-y1) < 16) {
+      const limit = .16 + .2 * Math.max(0, travel - .5);
+      axis = pose[0] + clamp(shortest(axis-pose[0]), -limit, limit);
+    }
+    // Blend nearby clear directions rather than jumping between slots.
+    // Each frame depends on the current vertices, with no trailing animation.
+    function offset(x, y, away) {
+      let total = 0, weighted = 0;
       for (let j = -4; j <= 4; j++) {
-        const a = away + j * PI / 12;
-        const tx = x + 19 * cos(a), ty = y + 19 * sin(a);
-        let distance = 16**2;
+        const angle = j * PI/12;
+        const tx = x + 19*cos(away+angle), ty = y + 19*sin(away+angle);
+        let clearance = 16**2;
         for (let v = 0; v < 90; v++) {
-          distance = Math.min(distance, (tx-coords[v][0])**2 + (ty-coords[v][1])**2);
+          clearance = Math.min(clearance, (tx-coords[v][0])**2 + (ty-coords[v][1])**2);
         }
-        const score = distance - 3*j*j + 32*cos(a-previous);
-        if (score > clearance) {
-          clearance = score;
-          best = a;
-        }
+        const weight = Math.exp((clearance - 6*j*j) / 55);
+        total += weight;
+        weighted += angle * weight;
       }
-      if (layout === 'flat') best = PI/2;
-      else if (together && !reducedMotion?.matches) best = previous + swing;
-      const delta = shortest(best - previous);
-      if (Math.abs(delta) > .002 && !reducedMotion?.matches) {
-        const step = delta * (1 - Math.exp(-dt / 58));
-        labelAngles[i] = previous + Math.max(-dt*.009, Math.min(dt*.009, step));
-        settling = true;
-      } else labelAngles[i] = best;
-      label.setAttribute('x', x + 19 * cos(labelAngles[i]));
-      label.setAttribute('y', y + 19 * sin(labelAngles[i]));
-    });
-    if (settling && !moving) frame = requestAnimationFrame(() => labelTargets(coords, false));
+      return weighted / total;
+    }
+    const result = [axis, offset(x0,y0,axis), offset(x1,y1,axis+PI)];
+    if (rotating) {
+      // Limit only the small clearance adjustments, never the dot motion.
+      const step = .13 + .04 * Math.max(0, travel - 1);
+      for (let i = 1; i <= 2; i++) {
+        result[i] = pose[i] + clamp(result[i] - pose[i], -step, step);
+      }
+    }
+    return result;
   }
 
-  function draw(coords, tweening = false) {
+  function draw(coords, anglesForLabels, tweening = false) {
     current = coords;
     const xy = coords.map(([x,y]) => x.toFixed(3) + ' ' + y.toFixed(3));
     const straight = layout === 'rings' && !tweening;
@@ -188,13 +195,13 @@
       if (coords === flat) vertex.style.removeProperty('--depth');
       else vertex.style.setProperty('--depth', (1 + coords[i][2] / 1800).toFixed(3));
     });
-    if (coords === flat) {
-      labelAngles.fill(PI/2);
-      targets.forEach((label, i) => {
-        label.setAttribute('x', original[90+i][0]);
-        label.setAttribute('y', '19');
-      });
-    } else labelTargets(coords, tweening || keyTime !== null);
+    pose = anglesForLabels;
+    targets.forEach((label, i) => {
+      const [x, y] = coords[90+i];
+      const a = pose[0] + i*PI + pose[i+1];
+      label.setAttribute('x', coords === flat ? original[90+i][0] : x + 19*cos(a));
+      label.setAttribute('y', coords === flat ? '19' : y + 19*sin(a));
+    });
   }
 
   // Keep the camera live during a layout change or reset. Turning partway
@@ -202,19 +209,25 @@
   function update(now) {
     if (keyTime !== null) advanceKeys(now);
     const dest = layout === 'flat' ? flat : project();
+    const endPose = labelPose(dest, !transition);
     if (transition) {
-      const {start, from} = transition;
+      const {start, from, startPose, startView} = transition;
       const t = Math.max(0, (now - start) / 520);
       if (t < 1) {
         const k = t * t * (3 - 2 * t);
-        draw(from.map((p,i) => p.map((v,j) => v + (dest[i][j] - v) * k)), true);
+        const blend = (v, end) => v + (end - v) * k;
+        const labels = startPose.map((v,i) => blend(v, endPose[i]));
+        labels[0] = startPose[0] + shortest(endPose[0] - startPose[0]) * k;
+        if (startView) setView(blend(startView.zoom, 1), blend(startView.x, 0), blend(startView.y, 0));
+        draw(from.map((p,i) => p.map((v,j) => blend(v,dest[i][j]))), labels, true);
         frame = requestAnimationFrame(update);
         return;
       }
+      if (startView) setView(1,0,0);
       transition = null;
       svg.removeAttribute('data-moving');
     }
-    draw(dest);
+    draw(dest, endPose);
     if (keyTime !== null) frame = requestAnimationFrame(update);
   }
   function moveTo(animate) {
@@ -222,18 +235,20 @@
     if (!animate || reducedMotion?.matches) {
       transition = null;
       svg.removeAttribute('data-moving');
-      draw(layout === 'flat' ? flat : project());
+      setView(1,0,0);
+      const dest = layout === 'flat' ? flat : project();
+      draw(dest, labelPose(dest, false));
       return;
     }
     svg.setAttribute('data-moving', '');
-    transition = {start:performance.now(), from:current};
+    transition = {start:performance.now(), from:current, startPose:pose,
+      startView:view.zoom === 1 ? null : view};
     frame = requestAnimationFrame(update);
   }
 
   function select(next, animate = true) {
-    stopKeys();
+    stopInput();
     svg.removeAttribute('data-pointer-focus');
-    drag = null;
     layout = next;
     angles = layouts[next].angles.slice();
     explorer.dataset.layout = next;
@@ -266,27 +281,91 @@
     if (layout !== button.dataset.layout) select(button.dataset.layout);
   });
   document.getElementById('reset-view').addEventListener('click', reset);
+  // Magnify the projection only. At or below 1x the full graph is centered.
+  // Above 1x, zoom around the cursor or the midpoint of the two fingers.
+  const half = 216;
+  let view = {zoom:1, x:0, y:0};
+  function setView(zoom, x, y) {
+    const radius = half / zoom, limit = Math.max(0, half-radius);
+    x = clamp(x, -limit, limit);
+    y = clamp(y, -limit, limit);
+    view = {zoom, x, y};
+    svg.setAttribute('viewBox', [x-radius, y-radius, 2*radius, 2*radius].join(' '));
+  }
+  function magnify(factor, point, previous = point) {
+    if (transition) transition.startView = null;
+    const zoom = clamp(view.zoom * factor, .75, 3);
+    if (!Number.isFinite(point?.clientX) || !Number.isFinite(point?.clientY)) {
+      return setView(zoom, view.x, view.y);
+    }
+    const box = svg.getBoundingClientRect();
+    const shift = (key, origin) => {
+      const center = origin + box.width/2;
+      return (2*half / box.width) * ((previous[key]-center)/view.zoom - (point[key]-center)/zoom);
+    };
+    setView(zoom, view.x + shift('clientX', box.left), view.y + shift('clientY', box.top));
+  }
+  svg.addEventListener('wheel', e => {
+    if (layout === 'flat' || !e.deltaY) return;
+    e.preventDefault();
+    const units = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 432 : 1;
+    const delta = e.deltaY * units * (e.ctrlKey ? .009 : .002);
+    magnify(Math.exp(clamp(-delta, -.6, .6)), e);
+  }, {passive:false});
+
+  // Safari on macOS reports a trackpad pinch as a gesture, not a wheel.
+  let previousScale = null;
+  svg.addEventListener('gesturestart', e => {
+    if (layout === 'flat') return;
+    e.preventDefault();
+    previousScale = e.scale;
+  });
+  svg.addEventListener('gesturechange', e => {
+    if (layout === 'flat' || !previousScale) return;
+    e.preventDefault();
+    if (pointers.size < 2) magnify(e.scale / previousScale, e);
+    previousScale = e.scale;
+  });
+  svg.addEventListener('gestureend', () => { previousScale = null; });
+
+  function pinch() {
+    const [a,b] = pointers.values();
+    return {
+      clientX: (a.clientX+b.clientX)/2, clientY: (a.clientY+b.clientY)/2,
+      distance: Math.max(1, Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY))
+    };
+  }
   svg.addEventListener('pointerdown', e => {
-    if (layout === 'flat' || e.button !== 0 || !e.isPrimary) return;
+    if (layout === 'flat' || e.button !== 0 || pointers.size >= 2) return;
     stopKeys();
     svg.setAttribute('data-pointer-focus', '');
     svg.focus({preventScroll:true});
     svg.setPointerCapture(e.pointerId);
-    drag = {id:e.pointerId, x:e.clientX, y:e.clientY, unit:4.4 / svg.getBoundingClientRect().width};
+    pointers.set(e.pointerId, e);
   });
   svg.addEventListener('pointermove', e => {
-    if (drag?.id !== e.pointerId) return;
-    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    const last = pointers.get(e.pointerId);
+    if (!last) return;
+    const before = pointers.size === 2 && pinch();
+    pointers.set(e.pointerId, e);
+    if (before) {
+      const after = pinch();
+      magnify(after.distance / before.distance, after, before);
+      return;
+    }
+    const dx = e.clientX - last.clientX, dy = e.clientY - last.clientY;
+    const unit = 4.4 / (svg.getBoundingClientRect().width * view.zoom);
     const c = cos(angles[2]), s = sin(angles[2]);
-    turn((dx*c + dy*s) * drag.unit, (dx*s - dy*c) * drag.unit);
-    drag.x = e.clientX;
-    drag.y = e.clientY;
+    turn((dx*c + dy*s) * unit, (dx*s - dy*c) * unit);
   });
-  svg.addEventListener('lostpointercapture', () => { drag = null; });
+  function release(e) { pointers.delete(e.pointerId); }
+  for (const event of ['pointerup','pointercancel','lostpointercapture']) svg.addEventListener(event, release);
+
   // A tap adds a small turn. Held keys add travel by elapsed time,
   // independent of the operating system's key repeat delay and rate.
   function stopKeys() {
     held.clear();
+    taps.fill(0);
     pending.fill(0);
     keyTime = null;
   }
@@ -294,8 +373,18 @@
     const dt = Math.max(0, Math.min(now - keyTime, 40));
     keyTime = now;
     const ease = reducedMotion?.matches ? 1 : 1 - Math.exp(-dt / 60);
+    const motion = [0,0];
+    for (const key of held) {
+      motion[0] += directions[key][0];
+      motion[1] += directions[key][1];
+    }
+    // Combine simultaneous inputs before normalizing their speed. Opposing
+    // keys cancel and a diagonal is no faster than a single direction.
+    const speed = .0011 / Math.max(1, Math.hypot(...motion));
+    const tap = .066 / Math.max(1, Math.hypot(...taps));
     for (let axis = 0; axis < 2; axis++) {
-      for (const key of held) pending[axis] += directions[key][axis] * dt * .0011;
+      pending[axis] += motion[axis] * dt * speed + taps[axis] * tap;
+      taps[axis] = 0;
       const step = pending[axis] * ease;
       angles[axis] += step;
       pending[axis] -= step;
@@ -303,16 +392,21 @@
     if (!held.size && Math.hypot(...pending) < .0003) stopKeys();
   }
   function rotateWithKeys(e) {
-    if (!drag) svg.removeAttribute('data-pointer-focus');
+    if (!pointers.size) svg.removeAttribute('data-pointer-focus');
     if (layout === 'flat' || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (['+', '=', '-'].includes(e.key)) {
+      e.preventDefault();
+      magnify(e.key === '-' ? 1/1.2 : 1.2);
+      return;
+    }
     const direction = directions[e.key];
     if (!direction && e.key !== 'Home') return;
     e.preventDefault();
-    if (e.repeat || drag) return;
+    if (e.repeat || pointers.size) return;
     if (!direction) return reset();
     held.add(e.key);
-    pending[0] += direction[0] * .066;
-    pending[1] += direction[1] * .066;
+    taps[0] += direction[0];
+    taps[1] += direction[1];
     if (keyTime === null) {
       cancelAnimationFrame(frame);
       keyTime = performance.now();
@@ -325,8 +419,13 @@
     control.addEventListener('focusout', stopKeys);
   }
   svg.addEventListener('blur', () => svg.removeAttribute('data-pointer-focus'));
-  window.addEventListener('blur', stopKeys);
-  document.getElementById('graph-dialog').addEventListener('close', stopKeys);
+  function stopInput() {
+    pointers.clear();
+    previousScale = null;
+    stopKeys();
+  }
+  window.addEventListener('blur', stopInput);
+  document.getElementById('graph-dialog').addEventListener('close', stopInput);
   document.getElementById('view-graph').addEventListener('click', () => {
     if (layout !== 'flat' || current !== flat) select('flat', false);
     document.getElementById('graph-dialog').scrollTop = 0;
