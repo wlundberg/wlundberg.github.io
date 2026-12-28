@@ -219,6 +219,8 @@ pre { margin-top: 1.25rem; padding: 1rem; background: var(--highlight); color: v
 .choices button[aria-pressed="true"],.choices button:hover { color: var(--accent); border-color: var(--accent) }
 .explanation { margin-top: 1.05rem; min-height: 8.6rem }
 .explanation p { font-size: .97rem; line-height:1.6 }
+.explanation [data-part="all"] { text-wrap: balance }
+.explanation .layer-range { white-space: nowrap }
 .graph-links { gap: 0 1.45rem }
 .graph-links a { font-size: .9rem }
 .layer-select { display:flex; align-items:center; gap:1.15rem; margin-bottom:.55rem }
@@ -226,11 +228,10 @@ pre { margin-top: 1.25rem; padding: 1rem; background: var(--highlight); color: v
 .layer-select input { margin:0; flex:1; min-width:0; height:2rem; cursor:pointer; accent-color:var(--accent) }
 .graph text { text-anchor:middle; dominant-baseline:central }
 .arm-label { fill:var(--source); font:480 16px var(--serif); font-variant-numeric:lining-nums }
-.source-name { font-variant-caps:small-caps; letter-spacing:.025em }
 .graph-label { fill:var(--ink); font:italic 500 17px var(--serif) }
 .explorer :is(.edge,.vertex) { transition:opacity .2s, stroke .2s, fill .2s }
 .explorer:not([data-mode="all"]) .graph text { fill:var(--quiet) }
-.explorer[data-mode="sources"] .graph .source-name,
+.explorer[data-mode="sources"] .graph .arm-label[data-layer="0"],
 .explorer[data-mode="layers"] .graph .arm-label.selected,
 .explorer[data-mode="targets"] .graph :is(.graph-label,.arm-label[data-layer="9"]) {
   fill:var(--ink); font-size:19px; font-weight:650

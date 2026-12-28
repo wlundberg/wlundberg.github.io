@@ -34,19 +34,19 @@ $('cite')?.addEventListener('click', () => {
   $('bib-status').textContent = '';
   $('cite-dialog').showModal();
 });
-// Figure 5 labels belong only to the enlarged view. Each number sits just
-// outside the tip of its arm, 36 degrees from the previous one.
+// In the enlarged view, label Figure 5's source arm as layer 0.
+// The remaining arms follow clockwise at 36-degree intervals.
 function labelGraph(svg) {
   for (const target of svg.querySelectorAll('.graph-label')) target.setAttribute('y', '19');
   for (let layer = 0; layer <= 9; layer++) {
     const angle = layer * Math.PI / 5;
     const label = document.createElementNS(svg.namespaceURI, 'text');
-    label.setAttribute('class', layer ? 'arm-label' : 'arm-label source-name');
+    label.setAttribute('class', 'arm-label');
     label.setAttribute('aria-hidden', 'true');
     label.setAttribute('x', (201 * Math.sin(angle)).toFixed(4));
     label.setAttribute('y', (-201 * Math.cos(angle)).toFixed(4));
-    if (layer) label.dataset.layer = layer;
-    label.textContent = layer || 'Sources';
+    label.dataset.layer = layer;
+    label.textContent = String(layer);
     svg.append(label);
   }
 }
@@ -74,7 +74,7 @@ function initExplorer(explorer) {
     trackControl.setAttribute('aria-valuetext', 'Lane '+kind+' '+(track%3));
     for (const part of trackParts) part.classList.toggle('traced', part.dataset.track === String(track));
     for (const node of endpoints) node.classList.toggle('linked', node.dataset.ends.split(' ').includes(String(track)));
-    $('track-description').textContent = 'This lane links one vertex in each numbered layer. ' + (kind === 'P'
+    $('track-description').textContent = 'This lane links one vertex in each of layers 1–9. ' + (kind === 'P'
       ? 'Four sources connect to its start. Its end connects to both X and Y.'
       : 'Six sources connect to its start. Its end is adjacent to just one target, '+kind+'.');
   }
