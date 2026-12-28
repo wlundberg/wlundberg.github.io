@@ -22,8 +22,8 @@
   <meta name="citation_abstract_html_url" content="https://wlundberg.github.io/target-pebbling-conjecture/">
   <link rel="icon" href="../assets/mark.svg?v=3" type="image/svg+xml">
   <link rel="preload" href="../assets/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="../style.css?v=12">
-  <link rel="stylesheet" href="paper.css?v=2">
+  <link rel="stylesheet" href="../style.css?v=13">
+  <link rel="stylesheet" href="paper.css?v=3">
   <script>try { if (localStorage.getItem('wl-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch {}</script>
   <script defer src="../graph.js?v=4"></script>
   <script defer src="../site.js?v=8"></script>
@@ -125,9 +125,10 @@
         </div>
         <div class="reading">
           <p>A pebbling move takes two pebbles from one vertex and puts one on a neighbor. The <a href="https://arxiv.org/abs/0905.3949">2009 conjecture</a> asks whether, for a fixed number of pebbles to deliver, some single destination is always at least as hard as any split target.</p>
-          <p>Arrange the nine sources of <i>J<sub>9</sub></i> in a square and put 240 pebbles on each. Number the rows and columns from 0 to 2, starting at the top left. Nine paths, called lanes, run through the graph toward the destinations <i>X</i> and <i>Y</i>.</p>
+          <p>Arrange the nine sources of <i>J<sub>9</sub></i> (the open circles in layer 0) in a 3 × 3 grid and put 240 pebbles on each. Number the rows and columns from 0 to 2, starting at the top left. Nine paths, called lanes, run through the graph toward the destinations <i>X</i> and <i>Y</i>.</p>
           <p>The entrance to lane <i>X<sub>i</sub></i> is adjacent to every source except those in row <i>i</i>. Lane <i>Y<sub>j</sub></i> misses column <i>j</i>. The source <i>s</i> at their intersection is adjacent to neither entrance.</p>
           <figure id="coverage" class="coverage" hidden aria-labelledby="coverage-title">
+            <p class="lane-hint">Use the arrows to change either lane and see which source both lanes miss.</p>
             <div class="coverage-panels">
               <div>
                 <div class="lane-controls" role="group" aria-label="Choose a lane to X">
@@ -155,7 +156,8 @@
           <p>Suppose we could leave one pebble at each destination. Trace the last move of each pebble. The lane into <i>X</i> determines a missed row and the lane into <i>Y</i> a missed column. This still works for the shared lanes <i>P<sub>i</sub></i>, which miss both row <i>i</i> and column <i>i</i>. If a move comes from the opposite destination, we can choose that index freely.</p>
           <p>Give each pebble at the intersection <i>s</i> weight 1 and every other source pebble weight 2. The total starting weight is</p>
           <p class="equation">240 × (1 + 8 × 2) = 4,080.</p>
-          <p>The proof assigns weights to the remaining vertices so that no move can increase the total. Each final move consumes two pebbles weighing 1,024 each. The two deliveries use disjoint sets of starting pebbles, so together they require at least 4,096 units of weight. The starting position falls short by 16.</p>
+          <p>The proof assigns weights to the remaining vertices so that no move can increase the total. Along any lane that misses <i>s</i>, the weight per pebble starts at 4 in layer 1 and doubles with each successive layer, reaching 1,024 in layer 9. A pebble at either target also has weight 1,024.</p>
+          <p>Each final move consumes two pebbles weighing 1,024 each. The two deliveries use disjoint sets of starting pebbles, so together they require at least 4,096 units of weight. The starting position falls short by 16.</p>
           <p>For a single destination, a separate argument groups pebbles into pairs and, in some cases, groups of four. It shows that every placement of 2,159 pebbles can deliver two to any one vertex. Yet the 2,160 pebbles above cannot reach both destinations at once. This is the counterexample in <a href="lundberg-target-pebbling-v2.pdf#page=17">Corollary 6.6</a>.</p>
         </div>
       </section>
@@ -163,7 +165,7 @@
       <section class="spread" aria-labelledby="formal-heading">
         <div class="marginal">
           <h2 id="formal-heading">Formal proof</h2>
-          <a href="https://github.com/wlundberg/target-pebbling-lean4/releases/tag/v1.0.0">Release v1.0.0 <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+          <a href="https://github.com/wlundberg/target-pebbling-lean4/releases/tag/v1.0.0">Lean release v1.0.0 <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
         </div>
         <div class="reading">
           <p>The <a href="https://github.com/wlundberg/target-pebbling-lean4">Lean 4 formalization</a> covers all 21 numbered results. The theorem <a href="https://github.com/wlundberg/target-pebbling-lean4/blob/v1.0.0/Proofs/PTarget.lean#L34"><code>GP.Game.example92</code></a> gives the two bounds for <i>J<sub>9</sub></i>. The theorem <a href="https://github.com/wlundberg/target-pebbling-lean4/blob/v1.0.0/Proofs/PTarget.lean#L56"><code>GP.Game.refutation</code></a> shows how they disprove all four formulations in the paper.</p>
@@ -207,8 +209,11 @@
     </article>
   </main>
   <footer class="frame">
-    <a href="../research/"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg> All research</a>
-    <a href="#top">Back to top</a>
+    <span>© 2026 William Lundberg</span>
+    <div class="footer-links">
+      <a href="../research/"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg> All research</a>
+      <a href="#top">Back to top <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></a>
+    </div>
   </footer>
   <dialog id="graph-dialog" aria-labelledby="graph-title">
     <div class="dialog-body">

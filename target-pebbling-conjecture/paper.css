@@ -25,7 +25,7 @@
 }
 .byline a { color: var(--accent); font-weight: 510 }
 .byline span { border-left: 1px solid var(--hair); padding-left: 1rem }
-.byline a:hover, .marginal a:hover, .paper footer a:hover { text-decoration: underline; text-underline-offset: .2em }
+.byline a:hover, .marginal a:hover { text-decoration: underline; text-underline-offset: .2em }
 .paper .lead {
   color: var(--text);
   font-size: 1.1rem;
@@ -73,8 +73,6 @@
 .reading code { font: .81em var(--mono); overflow-wrap: anywhere }
 .paper .reading .actions { margin-top: .68rem }
 .paper .reading .author-note { color: var(--quiet); font: 400 .9rem/1.65 var(--sans); margin-top: 1.28rem; max-width: 50rem }
-.paper footer a { display: inline-flex; align-items: center; gap: .45rem }
-.paper footer .icon { width: 1rem; height: 1rem }
 
 /* Source incidence, as in Figure 4 of the paper. Coverage uses shape as well as color. */
 .coverage {
@@ -111,7 +109,12 @@
 .source-grid .dot::before { width: 23%; background: var(--accent) }
 .source-grid .ring::after { width: 47%; border: 1.85px solid var(--copper) }
 #both-grid span:not(:empty) { font: italic 550 1.5rem/1 var(--serif); color: var(--ink); background: color-mix(in srgb, var(--quiet) 19%, var(--paper)) }
-.coverage figcaption { max-width: 38rem; margin: 1.3rem auto 0; color: var(--quiet); font: 400 .895rem/1.57 var(--sans); text-align: center; text-wrap: balance }
+.coverage .lane-hint, .coverage figcaption {
+  max-width: 38rem; margin-inline: auto; color: var(--quiet);
+  font: 400 .895rem/1.57 var(--sans); text-align: center; text-wrap: balance;
+}
+.coverage .lane-hint { margin-bottom: .65rem }
+.coverage figcaption { margin-top: 1.3rem }
 #miss { display:block; font-weight: 520; color: var(--ink); margin-bottom: .26rem }
 
 @media (max-width: 1050px) {
@@ -155,7 +158,9 @@
   .paper .reading .actions { gap: .2rem 1.05rem }
   .coverage { margin: 1.25rem 0; padding: .6rem .5rem 1.1rem }
   .coverage-panels { gap: 1% }
-  .coverage figcaption { font-size: .82rem; padding: 0 .35rem; margin-top: .88rem }
+  .coverage .lane-hint, .coverage figcaption { font-size: .82rem; padding: 0 .35rem }
+  .coverage .lane-hint { margin: .45rem auto .3rem }
+  .coverage figcaption { margin-top: .88rem }
   .lane-controls { font-size: 1rem; margin-bottom: .1rem }
   .lane-controls span { width: 1.6rem; font-size: 1.13rem }
   .lane-controls button { width: 32%; height: 2.4rem }
@@ -175,7 +180,7 @@
 @media print {
   .paper-head { padding: 0 0 1.6rem }
   .paper h1 { font-size: 25pt }
-  .paper .hero-figure figcaption, .paper-links, .coverage button { display: none }
+  .paper .hero-figure figcaption, .paper-links, .coverage button, .coverage .lane-hint { display: none }
   .paper .spread { padding: 1rem 0; break-inside: auto }
   .marginal { display: flex; gap: 1.5rem; align-items: baseline }
   .marginal h2 { font-size: 17pt; margin-bottom: .35rem }

@@ -162,10 +162,10 @@ article { min-width: 0; display: grid; grid-template-columns: 1fr auto; align-it
 article > * { grid-column: 1/-1 }
 h3 { font-size: clamp(1.5rem,2.18vw,1.71rem); letter-spacing: -.023em; line-height: 1.26; font-weight: 490; margin-top: .14rem }
 h3 a:hover { color: var(--accent) }
-.section-label a, .archive footer a { display: inline-flex; gap: .4rem; align-items: center }
+.section-label a, footer a { display: inline-flex; gap: .4rem; align-items: center }
 .section-label a { color: var(--accent); min-height: 2.45rem; font-size: .88rem; font-weight: 480 }
-.section-label a:hover, .archive footer a:hover { text-decoration: underline; text-underline-offset: .24em }
-.section-label .icon, .archive footer .icon { width: 1rem; height: 1rem }
+.section-label a:hover, footer a:hover { text-decoration: underline; text-underline-offset: .24em }
+.section-label .icon, footer .icon { width: 1rem; height: 1rem }
 .archive h1 {
   font-size: clamp(2.42rem,4.12vw,3.14rem); letter-spacing: -.033em; line-height: 1.1;
   margin: clamp(2rem,4.3vw,3.4rem) 0 clamp(1.45rem,3vw,2.25rem);
@@ -194,8 +194,13 @@ details[open] summary .icon { transform: rotate(180deg) }
 .email-line a { font-size: 1rem }
 .email-line .icon { width: 1rem; height: 1rem }
 .email-line button { color: var(--quiet) }
-footer { border-top: 1px solid var(--hair); display:flex; justify-content: space-between; padding: 1.55rem 0 2rem; color: var(--quiet); font-size: .826rem }
-footer a { padding: .65rem 0; margin: -.65rem 0 }
+footer {
+  border-top: 1px solid var(--hair); padding: 1.55rem 0 2rem;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem 1rem;
+  color: var(--quiet); font-size: .826rem;
+}
+.footer-links { display: flex; flex-wrap: wrap; gap: 1.5rem; margin-left: auto }
+footer a { padding: .65rem 0; margin: -.65rem 0; white-space: nowrap }
 
 dialog {
   width: min(92vw,37rem); max-height: 90dvh; border: 1px solid var(--hair);
