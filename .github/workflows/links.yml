@@ -1,0 +1,30 @@
+name: Check website links
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '17 6 * * 1' # Mondays at 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check links, anchors and assets
+        shell: bash
+        run: |
+          # Keep pull requests offline. A push can precede its Pages deployment.
+          case "$GITHUB_EVENT_NAME" in
+            pull_request) python3 -B .github/scripts/check_links.py --offline ;;
+            push) python3 -B .github/scripts/check_links.py ;;
+            *) python3 -B .github/scripts/check_links.py --live ;;
+          esac
