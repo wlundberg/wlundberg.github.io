@@ -26,6 +26,7 @@ const interactiveGraphFile = (() => {
     initHighlights(explorer)(saved);
     initGraphViews(explorer, saved);
     initTheme();
+    initPaperLinks();
     initContrast(explorer);
     if (saved.strong && !explorer.classList.contains('strong-lines')) $('graph-contrast').click();
   }
@@ -42,7 +43,7 @@ const interactiveGraphFile = (() => {
       `const $ = ${$};`,
       `const laneOrder = ${JSON.stringify(laneOrder)};`,
       makeGraph, drawGraph, labelGraph, markRange, initHighlights, initGraphViews,
-      preference, initTheme, initContrast, start,
+      preference, initTheme, initPaperLinks, initContrast, start,
       `start(${JSON.stringify(saved).replaceAll('<','\\u003c')});`
     ].join('\n');
     const nonce = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(18))));
@@ -89,6 +90,7 @@ ${styles()}
           ${details}
           <div class="figure-credit viewer-credit">
             <p><a href="${source}" target="_blank" rel="noopener noreferrer">A counterexample to the target pebbling conjecture ↗</a></p>
+            <p><a href="${source}lundberg-target-pebbling-v2.pdf#page=17&amp;view=Fit" data-corollary target="_blank" rel="noopener noreferrer">Corollary 6.6 (PDF) ↗</a></p>
             <p>Graph drawings ${copyright} · <a href="${license}" target="_blank" rel="license noopener noreferrer">CC BY 4.0</a></p>
           </div>
         </div>

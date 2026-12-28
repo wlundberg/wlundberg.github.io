@@ -79,19 +79,24 @@ function initContrast(explorer) {
 }
 initTheme();
 
-// In the v2 PDF at 100%, page 17 is 794 CSS pixels wide. Figure 5 and its
-// caption span y=515–1027. Allow for the PDF toolbar and thumbnail sidebar.
-// On narrow screens and without JS, ask the viewer to fit the whole page.
-const figureLinks = document.querySelectorAll('a[data-figure-five]');
-if (figureLinks.length) {
-  function frameFigure() {
-    const zoom = Math.floor(100 * Math.min((innerHeight - 80) / 580, (innerWidth - 340) / 794));
-    const view = zoom >= 50 && innerWidth > innerHeight ? `zoom=${zoom},0,500` : 'view=Fit';
-    for (const link of figureLinks) link.hash = 'page=17&' + view;
+// At 100%, v2 page 17 is 794 CSS pixels wide. Corollary 6.6 starts at
+// y=394, Figure 5 at 515 and its caption ends at 1027. Leave room for
+// the viewer toolbar and sidebar. The HTML fallback fits the whole page.
+function initPaperLinks() {
+  const links = document.querySelectorAll('a[data-figure-five], a[data-corollary]');
+  if (!links.length) return;
+  function frameLinks() {
+    for (const link of links) {
+      const [top, height] = link.hasAttribute('data-corollary') ? [386, 656] : [500, 580];
+      const zoom = Math.floor(100 * Math.min((innerHeight - 80) / height, (innerWidth - 340) / 794));
+      const view = zoom >= 50 && innerWidth > innerHeight ? `zoom=${zoom},0,${top}` : 'view=Fit';
+      link.hash = 'page=17&' + view;
+    }
   }
-  frameFigure();
-  window.addEventListener('resize', frameFigure);
+  frameLinks();
+  window.addEventListener('resize', frameLinks);
 }
+initPaperLinks();
 
 const contact = document.querySelector('nav a[href="#contact"]');
 if (contact) {

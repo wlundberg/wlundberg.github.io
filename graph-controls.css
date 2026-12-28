@@ -110,7 +110,7 @@
   content:""; position:absolute; border-radius:1rem;
 }
 .marks::before {
-  left:0; right:0; top:1.3rem; height:3px; transform:translateY(-50%);
+  left:0; right:0; top:1.3rem; height:2px; transform:translateY(-50%);
   background:linear-gradient(to right, var(--mark) var(--at), var(--hair) var(--at));
 }
 .marks span {
@@ -118,17 +118,22 @@
   padding-top:1rem; font-size:.8rem; line-height:1.35; color:var(--quiet);
 }
 .marks span::before {
-  left:50%; top:0; transform:translate(-50%,-50%); width:6px; height:6px;
+  left:50%; top:0; transform:translate(-50%,-50%); width:4px; height:4px;
   background:color-mix(in srgb,var(--hair) 35%,var(--quiet));
 }
 .marks .past::before { background:var(--mark) }
 .marks .current { font-weight:650; color:var(--mark) }
 .marks::after {
   left:var(--at); top:1.3rem; transform:translate(-50%,-50%);
-  width:.94rem; height:.94rem; background:var(--mark); box-shadow:0 0 0 3px var(--paper);
+  width:.75rem; height:.75rem; background:var(--mark);
 }
-.scale:is(:hover,:active,:focus-within) .marks::after {
-  box-shadow:0 0 0 3px var(--paper), 0 0 0 6px color-mix(in srgb,var(--mark) 19%,transparent);
+/* Indicate keyboard focus at the selected stop. Older browsers retain the
+   native input outline and the full row remains available for dragging. */
+@supports selector(:has(*)) {
+  .layer-select input:focus-visible { outline:none }
+  .scale:has(input:focus-visible) .marks::after {
+    outline:2px solid var(--mark); outline-offset:2px;
+  }
 }
 @media (forced-colors:active) {
   .layer-select .marks {
