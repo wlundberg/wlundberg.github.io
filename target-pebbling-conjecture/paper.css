@@ -181,7 +181,8 @@
   .marginal h2 { font-size: 17pt; margin-bottom: .35rem }
   .paper .abstract, .paper .lead, .paper .reading > p { font-size: 12pt }
   .paper .reading .author-note { font-size: 10pt }
-  .coverage { break-inside: avoid; print-color-adjust: exact }
+  .coverage { break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact }
+  :root[data-theme] .coverage { --copper:#af491c }
 }
 
 /* Each version keeps its own permanent PDF, record and citation. */

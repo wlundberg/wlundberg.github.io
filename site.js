@@ -1,13 +1,50 @@
 const $ = id => document.getElementById(id);
+// Explicit choices override system preferences and carry across pages and tabs.
+function preference(key, media, on, off, render) {
+  const system = window.matchMedia?.(media);
+  let choice;
+  function apply() {
+    const manual = choice === on || choice === off;
+    render(manual ? choice === on : !!system?.matches, manual ? choice : 'system');
+  }
+  function restore() {
+    try { choice = localStorage.getItem(key); } catch {}
+    apply();
+  }
+  restore();
+  system?.addEventListener?.('change', apply);
+  window.addEventListener('storage', event => {
+    if (event.key === key || event.key === null) restore();
+  });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) restore();
+  });
+  return value => {
+    choice = value;
+    try {
+      if (value === 'system') localStorage.removeItem(key);
+      else localStorage.setItem(key, value);
+    } catch {}
+    apply();
+  };
+}
+
 function initTheme() {
   const root = document.documentElement;
   const button = $('theme');
-  const system = window.matchMedia?.('(prefers-color-scheme: dark)');
-  const key = 'wl-theme';
-  let choice;
-
-  function apply() {
-    const dark = choice === 'dark' || (choice !== 'light' && system?.matches);
+  const menu = document.createElement('label');
+  menu.className = 'theme-options';
+  menu.title = 'Theme options';
+  menu.innerHTML = `
+    <svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+    <select aria-label="Theme preference">
+      <option value="system">System</option>
+      <option value="light">Light</option>
+      <option value="dark">Dark</option>
+    </select>`;
+  const select = menu.querySelector('select');
+  const choose = preference('wl-theme', '(prefers-color-scheme: dark)', 'dark', 'light', (dark, choice) => {
+    select.value = choice;
     const theme = dark ? 'dark' : 'light';
     if (root.dataset.theme !== theme) {
       root.classList.add('switching-theme');
@@ -18,26 +55,21 @@ function initTheme() {
     }
     button.title = dark ? 'Switch to light theme' : 'Switch to dark theme';
     button.setAttribute('aria-label', button.title);
-  }
+  });
+  select.addEventListener('change', () => choose(select.value));
+  button.addEventListener('click', () => choose(root.dataset.theme === 'dark' ? 'light' : 'dark'));
+  button.after(menu);
+  button.hidden = false;
+}
 
-  function restore() {
-    try { choice = localStorage.getItem(key); } catch {}
-    apply();
-  }
-
-  restore();
-  button.addEventListener('click', () => {
-    choice = root.dataset.theme === 'dark' ? 'light' : 'dark';
-    try { localStorage.setItem(key, choice); } catch {}
-    apply();
+function initContrast(explorer) {
+  const button = $('graph-contrast');
+  const choose = preference('wl-graph-contrast', '(prefers-contrast: more)', 'strong', 'normal', strong => {
+    button.setAttribute('aria-pressed', String(strong));
+    explorer.classList.toggle('strong-lines', strong);
   });
-  system?.addEventListener?.('change', apply);
-  window.addEventListener('storage', event => {
-    if (event.key === key || event.key === null) restore();
-  });
-  window.addEventListener('pageshow', event => {
-    if (event.persisted) restore();
-  });
+  button.addEventListener('click', () => choose(explorer.classList.contains('strong-lines') ? 'normal' : 'strong'));
+  button.hidden = false;
 }
 initTheme();
 
@@ -58,10 +90,14 @@ for (const modal of document.querySelectorAll('dialog')) {
     if (e.target === modal) modal.close();
   });
 }
-$('cite')?.addEventListener('click', () => {
-  $('bib-status').textContent = '';
-  $('cite-dialog').showModal();
-});
+if ($('cite-dialog')?.showModal) {
+  $('cite').addEventListener('click', () => {
+    $('bib-status').textContent = '';
+    $('cite-dialog').showModal();
+  });
+  $('cite').hidden = false;
+  document.querySelector('.citation-fallback').remove();
+}
 // In the enlarged view, label Figure 5's source arm as layer 0.
 // The remaining arms follow clockwise at 36-degree intervals.
 function labelGraph(svg) {
@@ -128,11 +164,19 @@ function initExplorer(explorer) {
     $('details').querySelector('summary').focus({preventScroll:true});
   });
 }
+// Keep the static figure and PDF link until both SVGs and the dialog are ready.
 const explorer = document.querySelector('.explorer');
-if (explorer) initExplorer(explorer);
+if (explorer && $('graph-dialog').showModal && explorer.querySelector('.vertex') &&
+    $('view-graph').querySelector('.vertex')) {
+  initExplorer(explorer);
+  initContrast(explorer);
+  $('view-graph').hidden = false;
+  document.querySelector('.figure-fallback').remove();
+}
 
 function copyButton(button, source, status, message) {
   let clear;
+  $(button).hidden = false;
   $(button).addEventListener('click', async () => {
     clearTimeout(clear);
     const text = $(source).textContent;

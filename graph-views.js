@@ -2,6 +2,7 @@
 // highlight groups are still defined by graph.js.
 (() => {
   const explorer = document.querySelector('#graph-dialog .explorer');
+  if (!explorer || document.getElementById('view-graph').hidden) return;
   const svg = explorer.querySelector('.graph');
   const vertices = Array.from(svg.querySelectorAll('.vertex'));
   const targets = svg.querySelectorAll('.graph-label');
@@ -202,6 +203,7 @@
       label.setAttribute('x', coords === flat ? original[90+i][0] : x + 19*cos(a));
       label.setAttribute('y', coords === flat ? '19' : y + 19*sin(a));
     });
+    if (subject.length) frameSelection(view.zoom);
   }
 
   // Keep the camera live during a layout change or reset. Turning partway
@@ -232,6 +234,7 @@
   }
   function moveTo(animate) {
     cancelAnimationFrame(frame);
+    subject = [];
     if (!animate || reducedMotion?.matches) {
       transition = null;
       svg.removeAttribute('data-moving');
@@ -256,6 +259,7 @@
     description.textContent = layouts[next].text;
     crossingNote.textContent = next === 'flat' ? flatNote : spaceNote;
     if (next === 'flat') {
+      showControls(false);
       svg.removeAttribute('tabindex');
       svg.removeAttribute('aria-describedby');
       svg.setAttribute('aria-label', flatLabel);
@@ -285,8 +289,11 @@
   // Above 1x, zoom around the cursor or the midpoint of the two fingers.
   const half = 216;
   let view = {zoom:1, x:0, y:0};
+  let subject = [];
   function setView(zoom, x, y) {
-    const radius = half / zoom, limit = Math.max(0, half-radius);
+    // At 3× allow the center to reach ±180, near the outermost vertices.
+    // A strict crop of the 1× square would pin their labels to the edge.
+    const radius = half / zoom, limit = Math.max(0, half-radius) * 1.25;
     x = clamp(x, -limit, limit);
     y = clamp(y, -limit, limit);
     // Let strokes grow more slowly than the drawing so nearby edges stay distinct.
@@ -302,12 +309,50 @@
     view = {zoom, x, y};
     svg.setAttribute('viewBox', [x-radius, y-radius, 2*radius, 2*radius].join(' '));
   }
+  // Follow the same highlighted vertices as they turn. Allow extra room
+  // around X and Y for their labels, even if they point out of the group.
+  function frameSelection(zoom, fit = false) {
+    let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+    for (const index of subject) {
+      const [x,y] = current[index], pad = index >= 90 ? 34 : 12;
+      left = Math.min(left, x-pad);
+      right = Math.max(right, x+pad);
+      top = Math.min(top, y-pad);
+      bottom = Math.max(bottom, y+pad);
+    }
+    if (fit) zoom = clamp(2 * half / Math.max(right-left, bottom-top), 1, 3);
+    setView(zoom, (left+right)/2, (top+bottom)/2);
+  }
+  function centerSelection(zoom, fit = false) {
+    if (transition) transition.startView = null;
+    const selector = {
+      sources: '.origin',
+      layers: '.site.selected',
+      lanes: '.site.traced, .linked',
+      targets: fit ? '.goal, .site[data-layer="9"]' : '.goal'
+    }[explorer.dataset.mode];
+    subject = [];
+    if (selector && (fit || zoom > 1)) {
+      vertices.forEach((vertex, i) => {
+        if (vertex.matches(selector)) subject.push(i);
+      });
+    }
+    if (subject.length) frameSelection(zoom, fit);
+    else if (fit) setView(1, 0, 0);
+    else setView(zoom, view.x, view.y);
+  }
+  function highlightChanged() {
+    if (layout !== 'flat' && view.zoom > 1) centerSelection(view.zoom);
+  }
+  explorer.querySelector('.choices').addEventListener('click', highlightChanged);
+  explorer.addEventListener('input', highlightChanged);
   function magnify(factor, point, previous = point) {
     if (transition) transition.startView = null;
     const zoom = clamp(view.zoom * factor, .75, 3);
     if (!Number.isFinite(point?.clientX) || !Number.isFinite(point?.clientY)) {
-      return setView(zoom, view.x, view.y);
+      return centerSelection(zoom);
     }
+    subject = [];
     const box = svg.getBoundingClientRect();
     const shift = (key, origin) => {
       const center = origin + box.width/2;
@@ -408,6 +453,7 @@
       magnify(e.key === '-' ? 1/1.2 : 1.2);
       return;
     }
+    if (e.target?.type === 'range') return;
     const direction = directions[e.key];
     if (!direction && e.key !== 'Home') return;
     e.preventDefault();
@@ -416,15 +462,52 @@
     held.add(e.key);
     taps[0] += direction[0];
     taps[1] += direction[1];
+    startKeys();
+  }
+  function startKeys() {
     if (keyTime === null) {
       cancelAnimationFrame(frame);
       keyTime = performance.now();
       frame = requestAnimationFrame(update);
     }
   }
+  // A tap uses the keyboard's easing and respects reduced motion.
+  const toggle = document.getElementById('camera-toggle');
+  const controls = document.getElementById('camera-controls');
+  function showControls(open) {
+    toggle.setAttribute('aria-expanded', String(open));
+    controls.hidden = !open;
+  }
+  toggle.addEventListener('click', () => showControls(controls.hidden));
+  const actions = [
+    ['ArrowLeft', 'Rotate left', 'M20 12H4 M11 5l-7 7 7 7'],
+    ['ArrowRight', 'Rotate right', 'M4 12h16 M13 5l7 7-7 7'],
+    ['ArrowUp', 'Rotate up', 'M12 20V4 M5 11l7-7 7 7'],
+    ['ArrowDown', 'Rotate down', 'M12 4v16 M5 13l7 7 7-7'],
+    ['out', 'Zoom out', 'M4 12h16'],
+    ['in', 'Zoom in', 'M4 12h16 M12 4v16'],
+    ['fit', 'Fit selection']
+  ];
+  controls.innerHTML = actions.map(([name, label, icon]) => {
+    const body = icon ? '<svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="' + icon + '"/></svg>' : label;
+    return '<button type="button" data-camera="' + name + '" title="' + label + '" aria-label="' + label + '">' + body + '</button>';
+  }).join('');
+  controls.addEventListener('click', e => {
+    const action = e.target.closest('button')?.dataset.camera;
+    if (action === 'fit') centerSelection(1, true);
+    else if (action === 'in' || action === 'out') magnify(action === 'in' ? 1.2 : 1/1.2);
+    else if (directions[action]) {
+      const [x,y] = directions[action];
+      pending[0] += .18*x;
+      pending[1] += .18*y;
+      startKeys();
+    }
+  });
+  toggle.hidden = false;
   // Keep the shortcuts available after choosing a highlight or resetting.
   // Sliders retain their native arrow and Home key behavior.
-  for (const control of [svg, switcher, explorer.querySelector('.choices'), document.getElementById('reset-view')]) {
+  for (const control of [svg, switcher, explorer.querySelector('.choices'), explorer.querySelector('.rotation-tools'),
+                         document.getElementById('layer'), document.getElementById('track')]) {
     control.addEventListener('keydown', rotateWithKeys);
     control.addEventListener('keyup', e => held.delete(e.key));
     control.addEventListener('focusout', stopKeys);

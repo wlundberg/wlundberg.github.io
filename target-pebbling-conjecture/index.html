@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KC2XESQ58Tar+ltLp0fTKNVs7ol3AtUstuy18v/IMf8='; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>A counterexample to the target pebbling conjecture | William Lundberg</title>
   <meta name="author" content="William Lundberg">
@@ -12,6 +13,12 @@
   <meta property="og:title" content="A counterexample to the target pebbling conjecture">
   <meta property="og:url" content="https://wlundberg.github.io/target-pebbling-conjecture/">
   <meta property="og:description" content="William Lundberg’s 92-vertex counterexample, with interactive figures and the formal proof in Lean 4.">
+  <meta property="og:image" content="https://wlundberg.github.io/assets/share-paper.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A counterexample to the target pebbling conjecture by William Lundberg, with the graph J₉.">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="citation_title" content="A counterexample to the target pebbling conjecture">
   <meta name="citation_author" content="William Lundberg">
   <meta name="citation_publication_date" content="2026/12/28">
@@ -31,11 +38,12 @@
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     })();
   </script>
-  <link rel="stylesheet" href="../style.css?v=19">
-  <link rel="stylesheet" href="paper.css?v=4">
+  <link rel="stylesheet" href="../style.css?v=20">
+  <link rel="stylesheet" href="../graph-controls.css?v=1">
+  <link rel="stylesheet" href="paper.css?v=5">
   <script defer src="../graph.js?v=4"></script>
-  <script defer src="../site.js?v=11"></script>
-  <script defer src="../graph-views.js?v=5"></script>
+  <script defer src="../site.js?v=12"></script>
+  <script defer src="../graph-views.js?v=6"></script>
   <script defer src="coverage.js"></script>
   <script type="application/ld+json">
   {
@@ -89,7 +97,7 @@
       <a href="../#contact">Contact</a>
     </nav>
     <div class="theme-wrap">
-      <button id="theme" class="icon-btn" type="button" aria-label="Switch to dark theme" title="Switch to dark theme">
+      <button id="theme" hidden class="icon-btn" type="button" aria-label="Switch to dark theme" title="Switch to dark theme">
         <svg class="icon moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.9 14.1a9.25 9.25 0 0 1-11-11 9.1 9.1 0 1 0 11 11Z"/></svg>
         <svg class="icon sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93 6.4 6.4m11.2 11.2 1.47 1.47M4.93 19.07l1.47-1.47M17.6 6.4l1.47-1.47"/></svg>
       </button>
@@ -114,14 +122,19 @@
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 6-5 6 5 6m10-12 5 6-5 6M14 4l-4 16"/></svg>
               Lean 4 proofs
             </a>
-            <button type="button" id="cite" aria-haspopup="dialog">
+            <a class="citation-fallback" href="../lundberg-2026.bib" download>Download BibTeX</a>
+            <button type="button" id="cite" hidden aria-haspopup="dialog">
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19c3-1.5 5.5-4.8 5.5-9V6H3v6.5h5.8M14.4 19c3-1.5 5.6-4.8 5.6-9V6h-6.5v6.5h5.8"/></svg>
               Cite
             </button>
           </div>
         </div>
         <figure class="hero-figure">
-          <button type="button" id="view-graph" aria-haspopup="dialog" aria-controls="graph-dialog" aria-label="Explore the graph J9 with 92 vertices and 493 edges" title="Explore the counterexample">
+          <a class="figure-fallback" href="lundberg-target-pebbling-v2.pdf#page=17">
+            <img src="../assets/j9.svg" width="384" height="384" alt="Graph J9 with nine open source circles and two orange targets">
+            Figure 5 (PDF)
+          </a>
+          <button type="button" id="view-graph" hidden aria-haspopup="dialog" aria-controls="graph-dialog" aria-label="Explore the graph J9 with 92 vertices and 493 edges" title="Explore the counterexample">
             <svg class="graph" viewBox="-192 -192 384 384" role="img" aria-label="Graph J9. Open circles mark the nine sources. The orange vertices X and Y form the split target."></svg>
           </button>
           <figcaption class="graph-caption">
@@ -252,7 +265,10 @@
           </div>
           <div class="rotation-tools">
             <span id="rotate-hint"><span>Drag or use arrows to rotate.</span> <span>Scroll, pinch or use +/− to zoom.</span></span>
+            <button type="button" id="camera-toggle" aria-expanded="false" aria-controls="camera-controls" hidden>Controls</button>
+            <button type="button" id="graph-contrast" aria-pressed="false" hidden>Stronger lines</button>
             <button type="button" id="reset-view">Reset view</button>
+            <div id="camera-controls" role="group" aria-label="3D view controls" hidden></div>
           </div>
         </div>
         <div>
