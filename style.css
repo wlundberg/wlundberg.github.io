@@ -242,6 +242,11 @@ pre { margin-top: 1.25rem; padding: 1rem; background: var(--highlight); color: v
 .explorer[data-mode="layers"] .site.selected,
 .explorer[data-mode="lanes"] .site.traced,
 .explorer[data-mode="targets"] .site[data-layer="9"] { opacity:1; r:5.5px }
+.explorer[data-mode="targets"] .site[data-layer="9"] {
+  /* Keep the nodes opaque so the orange edges stop at the blue circles. */
+  fill:color-mix(in srgb, var(--node) 74%, var(--paper))
+}
+.explorer[data-mode="targets"] .edge.target { stroke:var(--target) }
 .explorer[data-mode="lanes"] .goal.linked { opacity:1 }
 .explorer[data-mode="targets"] .goal { opacity:1; r:7.45px }
 .explorer[data-mode="sources"] .source,
