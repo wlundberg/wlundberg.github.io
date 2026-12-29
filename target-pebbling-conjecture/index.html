@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KC2XESQ58Tar+ltLp0fTKNVs7ol3AtUstuy18v/IMf8='; connect-src 'self' https://api.github.com/repos/wlundberg/target-pebbling-lean4/actions/workflows/lean.yml/runs; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KC2XESQ58Tar+ltLp0fTKNVs7ol3AtUstuy18v/IMf8='; connect-src 'self' https://api.github.com/repos/wlundberg/target-pebbling-lean4/actions/workflows/lean.yml/runs https://api.github.com/repos/wlundberg/target-pebbling-lean4/contents/status.json; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>A counterexample to the target pebbling conjecture | William Lundberg</title>
   <meta name="author" content="William Lundberg">
@@ -49,7 +49,7 @@
   <script defer src="../graph-pdf.js?v=1"></script>
   <script defer src="../graph-export.js?v=3"></script>
   <script defer src="coverage.js"></script>
-  <script defer src="verification.js?v=3"></script>
+  <script defer src="verification.js?v=4"></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -222,21 +222,13 @@
               <path class="failed" d="m7 7 6 6M13 7l-6 6"/>
               <path class="clock" d="M10 5v5l3.4 2"/>
             </svg>
-            <div class="verification-live">
+            <div>
               <span class="verification-result">Checking Lean 4 verification…</span>
               <div class="verification-details" hidden>
                 <time></time> <span>· Commit <code></code></span>
               </div>
             </div>
-            <a class="verification-live" hidden>View verification log <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
-            <!-- Keep this date paired with verified_at_utc in the pinned record. -->
-            <div class="verification-archive" hidden>
-              <span class="verification-result">Archived Lean 4 verification</span>
-              <div class="verification-details">
-                <time datetime="2026-12-28">28 December 2026</time> <span>· Commit <code>d502a5c</code></span>
-              </div>
-            </div>
-            <a class="verification-archive" hidden href="https://github.com/wlundberg/target-pebbling-lean4/blob/d502a5c940e99d2c6561187042d824468baf9a7a/verification/lean.json">View saved record <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+            <a hidden><span>View verification log</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
           </div>
           <div class="actions">
             <a href="https://github.com/wlundberg/target-pebbling-lean4/blob/v1.0.0/docs/guide-to-the-lean-proofs.pdf">Proof guide (PDF)</a>
