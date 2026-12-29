@@ -38,11 +38,11 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - name: Install Playwright and its two browsers
+      - name: Install Playwright and browsers
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
-          npx playwright install --with-deps --only-shell chromium webkit
-      - name: Test phone, tablet and desktop layouts in Chromium and WebKit
+          npx playwright install --with-deps --only-shell chromium webkit firefox
+      - name: Test phone, tablet and desktop layouts in Chromium, WebKit and Firefox
         run: npm test
       - name: Save screenshots of failed checks
         if: failure()
