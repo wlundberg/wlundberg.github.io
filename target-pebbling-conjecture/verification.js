@@ -47,7 +47,7 @@
       time.textContent = date.toLocaleDateString('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
       details.querySelector('code').textContent = run.head_sha.slice(0, 7);
       link.href = `https://github.com/${repo}/actions/runs/${run.id}`;
-      result.textContent = 'Latest full Lean 4 verification ' + describe(run);
+      result.textContent = 'Full Lean 4 verification ' + describe(run);
       if (run.status === 'completed') panel.dataset.result = run.conclusion;
       details.hidden = link.hidden = false;
     } catch {

@@ -71,38 +71,36 @@
 .paper .reading .author-note { color: var(--quiet); font: 400 .9rem/1.65 var(--sans); margin-top: 1.28rem; max-width: 50rem }
 
 .verification {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: .35rem 1rem;
+  display: grid;
+  grid-template-columns: 1.125rem minmax(0, 1fr) auto;
+  gap: .125rem .625rem;
   margin-top: 1.2rem;
-  padding: .8rem 1rem;
-  background: color-mix(in srgb, var(--highlight) 75%, var(--paper));
+  padding: .875rem 0;
+  border-block: 1px solid var(--hair);
   font-size: .91rem;
   line-height: 1.5;
 }
-.verification-result { display: flex; align-items: baseline; gap: .55rem; color: var(--ink); font-weight: 530; text-wrap: pretty }
-.verification-result::before {
-  content: '';
-  flex: none;
-  width: .55rem;
-  height: .55rem;
-  border-radius: 50%;
-  background: var(--quiet);
-}
-.verification[data-result="success"] .verification-result::before { background: #188154 }
-[data-theme="dark"] .verification[data-result="success"] .verification-result::before { background: #5cdb9b }
-.verification[data-result="failure"] .verification-result::before { background: var(--target) }
-.verification-details { margin: .14rem 0 0 1.1rem; color: var(--quiet); font-size: .84rem }
+.verification-mark { width: 100%; margin-top: .125rem; color: var(--quiet) }
+.verification-mark path { display: none }
+.verification[data-result="success"] .passed, .verification[data-result="failure"] .failed { display: inline }
+.verification[data-result="success"] .verification-mark { color: #188154 }
+[data-theme="dark"] .verification[data-result="success"] .verification-mark { color: #5cdb9b }
+.verification[data-result="failure"] .verification-mark { color: var(--target) }
+.verification-result { color: var(--ink); font-weight: 530; letter-spacing: -.012em; text-wrap: pretty }
+.verification-details { margin-top: .1875rem; color: var(--quiet); font-size: .8125rem }
+.verification-details span { white-space: nowrap }
 .verification-details code { font-size: .96em }
-.verification a { display: inline-flex; gap: .24rem; align-items: center; min-height: 2rem; font-weight: 490 }
-.verification .icon { width: 1em; height: 1em }
-@media (max-width: 500px) {
-  .verification { padding: .75rem; font-size: .86rem; gap: .12rem }
-  .verification-details { font-size: .79rem }
-  .verification a { margin-left: 1.1rem }
+.verification a {
+  display: inline-flex; align-items: center; place-self: center start;
+  gap: .25rem; min-height: 2rem; font-weight: 480; text-underline-offset: .25em;
 }
+.verification .icon { width: 1em; height: 1em }
+@media (max-width: 530px) {
+  .verification { grid-template-columns: 1.125rem minmax(0, 1fr); font-size: .85rem }
+  .verification-details { font-size: .785rem }
+  .verification a { grid-column: 2 }
+}
+@media (pointer: coarse) { .verification a { min-height: 2.75rem } }
 
 /* Source incidence, as in Figure 4 of the paper. Coverage uses shape as well as color. */
 .coverage {
