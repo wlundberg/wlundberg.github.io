@@ -214,3 +214,36 @@
 }
 .export-snapshot .graph { width:432px; max-width:none }
 .export-snapshot .arm-label { font-size:16px }
+
+/* The share link belongs to the figure, including when opened in a dialog. */
+.graph-heading { display:flex; align-items:baseline; justify-content:space-between; gap:.45rem }
+.graph-heading #graph-title { padding:0 }
+#copy-graph {
+  display:inline-flex; align-items:center; gap:.38rem; min-height:2.75rem;
+  color:var(--quiet); font-size:.84rem; font-weight:490; white-space:nowrap;
+}
+#copy-graph .icon { width:1.04rem; height:1.04rem }
+#copy-graph:is(:hover,:focus-visible) { color:var(--accent) }
+.graph-page { display:grid; grid-template-rows:auto 1fr; min-height:100vh; min-height:100dvh }
+.graph-bar {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:.65rem clamp(1.2rem,4vw,3rem) 0; color:var(--quiet);
+}
+.graph-bar a { display:inline-flex; align-items:center; gap:.5rem; min-height:2.75rem; font-size:.9rem; font-weight:490 }
+.graph-bar a:hover { color:var(--accent) }
+.graph-bar .theme-options { overflow:hidden }
+.graph-page #graph-dialog { margin:auto; min-width:0; max-height:none }
+.graph-page #graph-dialog .dialog-body { padding-top:1rem }
+.graph-page #graph-title {
+  margin-bottom:.42rem; font-size:clamp(1.72rem,3vw,2.1rem); line-height:1.18; letter-spacing:-.028em;
+}
+.graph-fallback { max-width:32rem; text-align:center; margin:auto }
+.graph-fallback img { width:min(100%,24rem); height:auto; margin:1.5rem auto }
+@media (max-width:760px), (max-height:520px) {
+  .graph-bar { padding-top:.25rem }
+  .graph-page #graph-dialog .dialog-body { padding-top:.35rem }
+  .graph-page #graph-title { font-size:1.65rem; margin-bottom:.25rem }
+}
+@media (max-width:350px) {
+  #copy-graph { font-size:.77rem; gap:.25rem }
+}

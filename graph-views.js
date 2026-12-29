@@ -1,6 +1,6 @@
 // Reposition the existing Figure 5 drawing. The thumbnail, adjacency and
 // highlight groups are still defined by graph.js.
-function initGraphViews(explorer, saved) {
+function initGraphViews(explorer, saved, onMove) {
   const svg = explorer.querySelector('.graph');
   const vertices = Array.from(svg.querySelectorAll('.vertex'));
   const targets = svg.querySelectorAll('.graph-label');
@@ -255,6 +255,7 @@ function initGraphViews(explorer, saved) {
       finishTransition();
     }
     draw(dest, endPose);
+    onMove?.();
     if (keyTime !== null) frame = requestAnimationFrame(update);
   }
   function moveTo(animate) {
@@ -332,6 +333,7 @@ function initGraphViews(explorer, saved) {
     }
     view = {zoom, x, y};
     svg.setAttribute('viewBox', [x-radius, y-radius, 2*radius, 2*radius].join(' '));
+    onMove?.();
   }
   // Follow the same highlighted vertices as they turn. Allow extra room
   // around X and Y for their labels, even if they point out of the group.
@@ -545,15 +547,21 @@ function initGraphViews(explorer, saved) {
   }
   window.addEventListener('blur', stopInput);
   document.getElementById('graph-dialog')?.addEventListener('close', stopInput);
-  document.getElementById('view-graph')?.addEventListener('click', () => {
-    if (layout !== 'flat' || current !== flat) select('flat', false);
-    document.getElementById('graph-dialog').scrollTop = 0;
-  });
   switcher.hidden = false;
-  // Only an exported file supplies a starting orientation. Use the usual
-  // full frame and leave the Reset view angles untouched.
+  // Offline files keep the full frame. Shared links can also specify a crop.
   if (saved && saved.layout !== 'flat') select(saved.layout, false, saved.angles);
-  return () => ({layout, angles:angles.slice()});
+  const camera = () => ({layout, angles:angles.slice()});
+  camera.restore = ({layout, yaw, pitch, zoom, x, y}) => {
+    const defaults = layouts[layout].angles;
+    select(layout, false, [yaw ?? defaults[0], pitch ?? defaults[1], defaults[2]]);
+    if (layout !== 'flat' && zoom) setView(zoom, x, y);
+  };
+  camera.position = () => {
+    const [yaw,pitch] = angles;
+    const defaults = layouts[layout].angles;
+    // While switching views, share the destination, never an intermediate frame.
+    const crop = transition?.startView ? {zoom:1, x:0, y:0} : view;
+    return {yaw:yaw === defaults[0] ? null : yaw, pitch:pitch === defaults[1] ? null : pitch, ...crop};
+  };
+  return camera;
 }
-
-const graphCamera = explorer && !$('view-graph').hidden ? initGraphViews(explorer) : null;

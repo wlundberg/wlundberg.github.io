@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KC2XESQ58Tar+ltLp0fTKNVs7ol3AtUstuy18v/IMf8='; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Explore the graph J₉ · William Lundberg</title>
+  <meta name="author" content="William Lundberg">
+  <meta name="description" content="Explore J₉, a counterexample to the target pebbling conjecture. Trace its nine lanes and inspect all 92 vertices and 493 edges in 2D and 3D.">
+  <link rel="canonical" href="https://wlundberg.github.io/graphs/j9/">
+  <meta name="color-scheme" content="light dark">
+  <meta property="og:url" content="https://wlundberg.github.io/graphs/j9/">
+  <meta property="og:title" content="Explore the graph J₉ · William Lundberg">
+  <meta property="og:type" content="website">
+  <meta property="og:description" content="An interactive counterexample to the target pebbling conjecture. Explore 92 vertices and 493 edges in 2D and 3D.">
+  <meta property="og:image" content="https://wlundberg.github.io/assets/share-j9.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="William Lundberg’s graph J₉ with 92 vertices, 493 edges and diameter 10. Nine open circles spiral toward the orange targets X and Y.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://wlundberg.github.io/assets/share-j9.png">
+  <meta name="twitter:image:alt" content="Explore the graph J₉ by William Lundberg. Interactive 2D and 3D views of 92 vertices and 493 edges, with diameter 10.">
+  <link rel="icon" href="/assets/mark.svg?v=3" type="image/svg+xml">
+  <link rel="preload" href="/assets/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    // Apply the theme before the first paint, even if storage is blocked.
+    (() => {
+      let saved;
+      try { saved = localStorage.getItem('wl-theme'); } catch {}
+      const dark = saved === 'dark' || (saved !== 'light' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    })();
+  </script>
+  <link rel="stylesheet" href="/style.css?v=23" data-explorer-style>
+  <link rel="stylesheet" href="/graph-controls.css?v=8" data-explorer-style>
+  <script defer src="/graph-offline.js?v=2"></script>
+  <script defer src="/graph.js?v=4"></script>
+  <script defer src="/site.js?v=17"></script>
+  <script defer src="/graph-views.js?v=13"></script>
+  <script defer src="/graph-share.js?v=1"></script>
+  <script defer src="/graph-pdf.js?v=1"></script>
+  <script defer src="/graph-export.js?v=3"></script>
+</head>
+<body class="graph-page">
+  <svg aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="site-light" cx="34%" cy="28%" r="76%">
+        <stop offset="0" stop-color="var(--node)" />
+        <stop offset=".46" stop-color="var(--node)" />
+        <stop offset="1" stop-color="var(--node)" />
+      </radialGradient>
+      <radialGradient id="goal-light" href="#site-light" cx="34%" cy="28%" r="76%">
+        <stop offset="0" stop-color="var(--target)" />
+        <stop offset=".46" stop-color="var(--target)" />
+        <stop offset="1" stop-color="var(--target)" />
+      </radialGradient>
+    </defs>
+  </svg>
+  <header class="graph-bar">
+    <a href="/" aria-label="William Lundberg, home"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>William Lundberg</a>
+    <div class="theme-wrap">
+      <button id="theme" hidden class="icon-btn" type="button" aria-label="Switch to dark theme" title="Switch to dark theme">
+        <svg class="icon moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.9 14.1a9.25 9.25 0 0 1-11-11 9.1 9.1 0 1 0 11 11Z"/></svg>
+        <svg class="icon sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93 6.4 6.4m11.2 11.2 1.47 1.47M4.93 19.07l1.47-1.47M17.6 6.4l1.47-1.47"/></svg>
+      </button>
+    </div>
+  </header>
+  <main id="graph-dialog" aria-labelledby="graph-title">
+    <div class="dialog-body">
+      <div class="graph-fallback">
+        <h1>The graph <i>J<sub>9</sub></i></h1>
+        <img src="/assets/j9.svg" width="384" height="384" alt="The nine sources are open circles. The two orange vertices are the targets.">
+        <noscript>Enable JavaScript for the interactive views.</noscript>
+        <p><a class="in-text" href="/target-pebbling-conjecture/">Read the paper</a></p>
+      </div>
+      <div class="explorer" hidden data-mode="all" data-layout="flat">
+        <div class="graph-panel">
+          <svg class="graph" role="img" viewBox="-216 -216 432 432" aria-label="Graph J9. The arm marked 0 at the top contains the nine sources, shown as open circles. Clockwise from there, layers 1 through 9 each contain nine vertices. X and Y are the two adjacent vertices of layer 10, shown at the center."></svg>
+          <div class="layout-switch" role="group" aria-label="Graph layout" hidden>
+            <button type="button" data-layout="flat" aria-pressed="true">2D</button>
+            <button type="button" data-layout="spiral" aria-pressed="false">3D spiral</button>
+            <button type="button" data-layout="rings" aria-pressed="false">3D rings</button>
+          </div>
+          <div class="rotation-tools">
+            <span id="rotate-hint"><span>Drag or use arrows to rotate.</span> <span>Scroll, pinch or use +/− to zoom.</span></span>
+            <button type="button" id="camera-toggle" aria-expanded="false" aria-controls="camera-controls" hidden>Controls</button>
+            <button type="button" id="graph-contrast" title="Make the graph edges thicker and easier to see" aria-pressed="false" hidden>Stronger lines</button>
+            <button type="button" id="reset-view">Reset view</button>
+            <div id="camera-controls" role="group" aria-label="3D view controls" hidden></div>
+          </div>
+        </div>
+        <div>
+          <div class="graph-heading">
+            <h1 id="graph-title">The graph <i>J<sub>9</sub></i></h1>
+            <button type="button" id="copy-graph" title="Copy a link to this view" hidden>
+              <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 13.5a4.5 4.5 0 0 0 6.8.5l3-3a4.8 4.8 0 0 0-6.8-6.8L11.2 6M14 10.5a4.5 4.5 0 0 0-6.8-.5l-3 3A4.8 4.8 0 0 0 11 19.8l1.8-1.8"/></svg>
+              <span aria-live="polite">Copy link</span>
+            </button>
+          </div>
+          <p class="graph-properties">92 vertices, 493 edges, diameter&nbsp;10</p>
+          <div class="choices" role="group" aria-label="Highlight vertices">
+            <button type="button" data-mode="all" aria-pressed="true">Overview</button>
+            <button type="button" data-mode="sources" aria-pressed="false">Sources</button>
+            <button type="button" data-mode="layers" aria-pressed="false">Layers</button>
+            <button type="button" data-mode="lanes" aria-pressed="false">Lanes</button>
+            <button type="button" data-mode="targets" aria-pressed="false">Targets</button>
+          </div>
+          <div class="explanation" aria-live="polite">
+            <div data-part="all">
+              <p>Layer&nbsp;0 contains the nine sources (open circles). <span id="layout-description">Layers&nbsp;1–9 follow clockwise, with nine vertices each.</span> Layer&nbsp;9 connects to the orange vertices <i>X</i>&nbsp;and&nbsp;<i>Y</i>.</p>
+              <p class="graph-note"><span id="crossing-note">Crossings add no vertices.</span> On any edge, long or short, a move takes two pebbles from one end and puts one at the other.</p>
+            </div>
+            <p data-part="sources" hidden>The nine open circles mark the sources in layer&nbsp;0. Each starts with 240 pebbles, giving 2,160 in total. Every other vertex starts empty.</p>
+            <div data-part="layers" hidden>
+              <div class="layer-select">
+                <label for="layer">Interior layer <span aria-hidden="true"><span id="layer-number">1</span> of 9</span></label>
+                <div class="scale">
+                  <input type="range" id="layer" min="1" max="9" value="1" step="1">
+                </div>
+              </div>
+              <p>Just as in the source layer, each of these nine vertices is connected to the other eight. All nine start empty.</p>
+            </div>
+            <div data-part="lanes" hidden>
+              <div class="layer-select">
+                <label for="track">Lane <span id="track-name" aria-hidden="true">P₀</span></label>
+                <div class="scale">
+                  <input type="range" id="track" min="0" max="8" value="0" step="1">
+                </div>
+              </div>
+              <p id="track-description"></p>
+            </div>
+            <p data-part="targets" hidden><i>X</i> and <i>Y</i> are adjacent vertices in layer&nbsp;10. The split target requires one pebble on each at the same time. With 240 pebbles on each source and none elsewhere, no sequence of moves can reach that target.</p>
+          </div>
+          <div class="graph-links">
+            <a href="/target-pebbling-conjecture/" id="read-result">Read the paper</a>
+            <a href="/target-pebbling-conjecture/lundberg-target-pebbling-v2.pdf#page=17&amp;view=Fit" data-figure-five>Figure 5 (PDF)</a>
+            <button type="button" id="reuse-figure" aria-expanded="false" aria-controls="figure-credit">Reuse this figure</button>
+          </div>
+          <div class="figure-credit" id="figure-credit" hidden>
+            <div id="figure-exports" role="group" aria-labelledby="download-title" hidden>
+              <h3 id="download-title">Download current view</h3>
+              <div class="export-description">
+                <p>Full graph with the current angle and highlights.</p>
+                <span id="export-status" role="status"></span>
+              </div>
+              <div class="export-formats">
+                <button type="button" data-export="svg" aria-label="Download SVG">SVG</button>
+                <button type="button" data-export="png" aria-label="Download PNG (4K), 4096 × 4096 pixels">PNG (4K)</button>
+                <button type="button" data-export="pdf" aria-label="Download vector PDF">PDF</button>
+              </div>
+              <div class="export-options">
+                <label><input id="transparent-figure" type="checkbox" autocomplete="off"> Transparent background</label>
+                <button type="button" id="copy-attribution" hidden>Copy attribution</button>
+              </div>
+              <div class="interactive-download" hidden>
+                <button type="button" data-export="html" aria-describedby="offline-note">Download interactive graph (.html)</button>
+                <p id="offline-note">All three views in one file. Open it offline in a browser.</p>
+              </div>
+            </div>
+            <p>
+              <i>J<sub>9</sub></i> graph drawings (2D, 3D spiral and 3D rings) © 2026 William Lundberg.
+              Licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+              Credit the author, link to the <a href="https://wlundberg.github.io/target-pebbling-conjecture/">source</a> and license, and indicate any changes.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

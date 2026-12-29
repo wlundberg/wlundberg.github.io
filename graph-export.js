@@ -1,5 +1,5 @@
 (() => {
-  if ($('view-graph').hidden) return;
+  if (!graphCamera) return;
   const panel = $('figure-exports');
   const formats = panel.querySelector('.export-formats');
   const graph = explorer.querySelector('svg.graph');
@@ -167,7 +167,7 @@
       message(format === 'png' ? 'Preparing PNG…' : '');
       // Do not export an intermediate frame between two layouts.
       while (graph.hasAttribute('data-moving')) await new Promise(requestAnimationFrame);
-      if (!$('graph-dialog').open) return;
+      if ($('graph-dialog').open === false) return;
       let file, filename;
       if (format === 'html') {
         file = interactiveGraphFile({author, source, license, copyright});
@@ -217,7 +217,7 @@
   }
   // This checkbox is independent of the sliders that refocus the camera.
   transparent.addEventListener('input', event => event.stopPropagation());
-  $('view-graph').addEventListener('click', () => {
+  $('view-graph')?.addEventListener('click', () => {
     transparent.checked = false;
     message('');
   });

@@ -20,8 +20,8 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="William Lundberg, independent researcher interested in artificial intelligence and mathematics, with the graph J₉.">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" href="assets/mark.svg?v=3" type="image/svg+xml">
-  <link rel="preload" href="assets/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="/assets/mark.svg?v=3" type="image/svg+xml">
+  <link rel="preload" href="/assets/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
   <script>
     // Apply the theme before the first paint, even if storage is blocked.
     (() => {
@@ -32,13 +32,14 @@
     })();
   </script>
   <link rel="stylesheet" href="style.css?v=23" data-explorer-style>
-  <link rel="stylesheet" href="graph-controls.css?v=7" data-explorer-style>
+  <link rel="stylesheet" href="graph-controls.css?v=8" data-explorer-style>
   <script defer src="graph-offline.js?v=2"></script>
   <script defer src="graph.js?v=4"></script>
-  <script defer src="site.js?v=16"></script>
-  <script defer src="graph-views.js?v=12"></script>
+  <script defer src="site.js?v=17"></script>
+  <script defer src="graph-views.js?v=13"></script>
+  <script defer src="graph-share.js?v=1"></script>
   <script defer src="graph-pdf.js?v=1"></script>
-  <script defer src="graph-export.js?v=2"></script>
+  <script defer src="graph-export.js?v=3"></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -119,13 +120,13 @@
         </div>
       </div>
       <figure class="hero-figure">
-        <a class="figure-fallback" href="target-pebbling-conjecture/lundberg-target-pebbling-v2.pdf#page=17&amp;view=Fit" data-figure-five>
+        <a class="figure-fallback" href="/target-pebbling-conjecture/lundberg-target-pebbling-v2.pdf#page=17&amp;view=Fit" data-figure-five>
           <img src="assets/j9.svg" width="384" height="384" alt="Graph J9 with nine open source circles and two orange targets">
           Figure 5 (PDF)
         </a>
-        <button type="button" id="view-graph" hidden aria-haspopup="dialog" aria-controls="graph-dialog" aria-label="Explore the graph J9 with 92 vertices and 493 edges" title="Explore the counterexample">
+        <a href="/graphs/j9/" id="view-graph" hidden aria-haspopup="dialog" aria-controls="graph-dialog" aria-label="Explore the graph J9 with 92 vertices and 493 edges" title="Explore the counterexample">
           <svg class="graph" viewBox="-192 -192 384 384" role="img" aria-label="Graph J9. Open circles mark the nine sources. The orange vertices X and Y form the split target."></svg>
-        </button>
+        </a>
         <figcaption class="graph-caption">
           <span><i>J<sub>9</sub></i> (92 vertices, 493 edges)</span>
           <span class="figure-credit static-credit">Graph drawing © 2026 William Lundberg · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></span>
@@ -160,7 +161,7 @@
             <p>All 21 numbered results have been formalized in Lean&nbsp;4.</p>
             <div class="actions">
               <a href="target-pebbling-conjecture/#proof">How the proof works</a>
-              <a href="target-pebbling-conjecture/lundberg-target-pebbling-v2.pdf#page=17&amp;view=Fit" data-corollary>Corollary 6.6 (PDF)</a>
+              <a href="/target-pebbling-conjecture/lundberg-target-pebbling-v2.pdf#page=17&amp;view=Fit" data-corollary>Corollary 6.6 (PDF)</a>
               <a href="https://github.com/wlundberg/target-pebbling-lean4#verification">Verification instructions</a>
             </div>
           </div>
@@ -202,7 +203,13 @@
           </div>
         </div>
         <div>
-          <h2 id="graph-title">The graph <i>J<sub>9</sub></i></h2>
+          <div class="graph-heading">
+            <h2 id="graph-title">The graph <i>J<sub>9</sub></i></h2>
+            <button type="button" id="copy-graph" title="Copy a link to this view" hidden>
+              <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 13.5a4.5 4.5 0 0 0 6.8.5l3-3a4.8 4.8 0 0 0-6.8-6.8L11.2 6M14 10.5a4.5 4.5 0 0 0-6.8-.5l-3 3A4.8 4.8 0 0 0 11 19.8l1.8-1.8"/></svg>
+              <span aria-live="polite">Copy link</span>
+            </button>
+          </div>
           <p class="graph-properties">92 vertices, 493 edges, diameter&nbsp;10</p>
           <div class="choices" role="group" aria-label="Highlight vertices">
             <button type="button" data-mode="all" aria-pressed="true">Overview</button>
@@ -238,8 +245,8 @@
             <p data-part="targets" hidden><i>X</i> and <i>Y</i> are adjacent vertices in layer&nbsp;10. The split target requires one pebble on each at the same time. With 240 pebbles on each source and none elsewhere, no sequence of moves can reach that target.</p>
           </div>
           <div class="graph-links">
-            <a href="#details" id="read-result">Read the result</a>
-            <a href="target-pebbling-conjecture/lundberg-target-pebbling-v2.pdf#page=17&amp;view=Fit" data-figure-five>Figure 5 (PDF)</a>
+            <a href="/#details" id="read-result">Read the result</a>
+            <a href="/target-pebbling-conjecture/lundberg-target-pebbling-v2.pdf#page=17&amp;view=Fit" data-figure-five>Figure 5 (PDF)</a>
             <button type="button" id="reuse-figure" aria-expanded="false" aria-controls="figure-credit">Reuse this figure</button>
           </div>
           <div class="figure-credit" id="figure-credit" hidden>

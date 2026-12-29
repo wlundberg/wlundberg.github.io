@@ -172,7 +172,7 @@ function markRange(input, names, select) {
   };
 }
 
-// The standalone file and both website dialogs use the same highlighting rules.
+// The web page, dialogs and offline file use the same highlighting rules.
 function initHighlights(explorer) {
   labelGraph(explorer.querySelector('.graph'));
   const modes = explorer.querySelectorAll('.choices button');
@@ -223,6 +223,7 @@ function initHighlights(explorer) {
 
 function initExplorer(explorer) {
   const resetHighlights = initHighlights(explorer);
+  initContrast(explorer);
   const reuse = $('reuse-figure');
   const credit = $('figure-credit');
   function showCredit(open) {
@@ -231,27 +232,12 @@ function initExplorer(explorer) {
     if (open) credit.scrollIntoView({block:'nearest', behavior:'instant'});
   }
   reuse.addEventListener('click', () => showCredit(credit.hidden));
-  $('view-graph').addEventListener('click', () => {
+  return state => {
     showCredit(false);
-    resetHighlights();
-    $('graph-dialog').showModal();
-  });
-  $('read-result').addEventListener('click', () => {
-    $('graph-dialog').close();
-    if (!$('details')) return;
-    $('details').open = true;
-    $('details').querySelector('summary').focus({preventScroll:true});
-  });
+    resetHighlights(state);
+  };
 }
-// Keep the static figure and PDF link until both SVGs and the dialog are ready.
 const explorer = document.querySelector('.explorer');
-if (explorer && $('graph-dialog').showModal && explorer.querySelector('.vertex') &&
-    $('view-graph').querySelector('.vertex')) {
-  initExplorer(explorer);
-  initContrast(explorer);
-  $('view-graph').hidden = false;
-  document.querySelector('.figure-fallback').remove();
-}
 
 function copyButton(button, source, status, message) {
   let clear;
