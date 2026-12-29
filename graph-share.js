@@ -6,7 +6,12 @@ const graphCamera = (() => {
   if (!explorer?.querySelector('.vertex') ||
       (opener && (!panel.showModal || !opener.querySelector('.vertex')))) return null;
 
-  const path = '/graphs/j9/';
+  const paths = {flat:'/graphs/j9/', spiral:'/graphs/j9/spiral/', rings:'/graphs/j9/rings/'};
+  const titles = {
+    flat:'Explore the graph J₉ · William Lundberg',
+    spiral:'Explore J₉ in 3D · Spiral · William Lundberg',
+    rings:'Explore J₉ in 3D · Rings · William Lundberg'
+  };
   const lanes = laneOrder.map(n => 'XYP'[Math.floor(n/3)] + n%3);
   let updateTimer, feedbackTimer;
   const highlights = initExplorer(explorer);
@@ -16,7 +21,10 @@ const graphCamera = (() => {
 
   function readView() {
     const params = new URLSearchParams(location.search);
-    const view = params.get('view');
+    // The path wins on the two 3D pages. Older links selected the layout
+    // with ?view= on the original page, sometimes alongside camera settings.
+    const page = location.pathname.replace(/index\.html$/, '');
+    const view = page === paths.flat ? params.get('view') : Object.keys(paths).find(key => paths[key] === page);
     const layout = view === 'spiral' || view === 'rings' ? view : 'flat';
     const layer = params.get('layer');
     const track = lanes.indexOf(params.get('lane')?.toUpperCase());
@@ -41,10 +49,9 @@ const graphCamera = (() => {
   }
 
   function linkForView() {
-    const url = new URL(path, location.origin);
     const {layout, mode} = explorer.dataset;
+    const url = new URL(paths[layout], location.origin);
     const params = url.searchParams;
-    if (layout !== 'flat') params.set('view', layout);
     if (mode === 'layers') params.set('layer', $('layer').value);
     else if (mode === 'lanes') params.set('lane', lanes[$('track').valueAsNumber]);
     else if (mode !== 'all') params.set('mode', mode);
@@ -68,6 +75,8 @@ const graphCamera = (() => {
     const url = linkForView();
     if (url !== location.href) {
       history.replaceState(history.state, '', url);
+      const title = titles[explorer.dataset.layout];
+      if (document.title !== title) document.title = title;
       if (label.textContent === 'Copied' && url !== copy.dataset.copied) label.textContent = 'Copy link';
     }
   }
@@ -87,6 +96,14 @@ const graphCamera = (() => {
     highlights(state);
     camera.restore(state);
     clearTimeout(updateTimer);
+    document.title = titles[state.layout];
+    // Upgrade old URLs in place without reloading or adding a Back step.
+    const url = new URL(location.href);
+    if (url.searchParams.has('view')) {
+      url.pathname = paths[state.layout];
+      url.searchParams.delete('view');
+      history.replaceState(history.state, '', url);
+    }
     label.textContent = 'Copy link';
     if (opener && !panel.open) panel.showModal();
     panel.scrollTop = 0;
@@ -108,16 +125,12 @@ const graphCamera = (() => {
   if (opener) {
     // Preserve native open-in-new-tab and copy-link behavior on the thumbnail.
     const originalTitle = document.title;
-    function openGraph() {
-      document.title = 'Explore the graph J₉ · William Lundberg';
-      restore();
-    }
     const plainClick = e => !e.button && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
     opener.addEventListener('click', event => {
       if (!plainClick(event)) return;
       event.preventDefault();
-      history.pushState({j9:true}, '', path);
-      openGraph();
+      history.pushState({j9:true}, '', paths.flat);
+      restore();
     });
     panel.addEventListener('close', () => {
       if (panel.open) return;
@@ -125,7 +138,7 @@ const graphCamera = (() => {
       if (history.state?.j9) history.back();
     });
     window.addEventListener('popstate', () => {
-      if (history.state?.j9) openGraph();
+      if (history.state?.j9) restore();
       else if (panel.open) panel.close();
     });
     const result = $('read-result');
