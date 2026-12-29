@@ -82,7 +82,9 @@
 }
 .verification-mark { width: 100%; margin-top: .125rem; color: var(--quiet) }
 .verification-mark path { display: none }
-.verification[data-result="success"] .passed, .verification[data-result="failure"] .failed { display: inline }
+.verification[data-result="success"] .passed,
+.verification[data-result="failure"] .failed,
+.verification[data-result="archived"] .clock { display: inline }
 .verification[data-result="success"] .verification-mark { color: #188154 }
 [data-theme="dark"] .verification[data-result="success"] .verification-mark { color: #5cdb9b }
 .verification[data-result="failure"] .verification-mark { color: var(--target) }
