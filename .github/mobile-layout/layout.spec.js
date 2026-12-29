@@ -1,6 +1,14 @@
 const { test, expect } = require('@playwright/test');
 
-const phones = [[320, 568], [375, 667], [390, 844], [430, 932]];
+const screens = [
+  ['phone', 320, 568],
+  ['phone', 375, 667],
+  ['phone', 390, 844],
+  ['phone', 430, 932],
+  ['tablet', 768, 1024],
+  ['tablet', 1024, 768],
+  ['desktop', 1440, 900],
+];
 const pages = [
   { path: '/', dialog: true },
   { path: '/research/' },
@@ -30,7 +38,25 @@ async function checkLayout(page, state) {
     if (scrollX) issues.push('Page scrolls sideways by ' + scrollX + 'px');
     window.scrollTo({ left: 0, behavior: 'instant' });
 
-    // Treat the visible theme label as the tap target for its native select.
+    // At tablet and desktop sizes these sections should sit side by side.
+    if (width > 760) {
+      for (const section of root.querySelectorAll('.intro, .paper-head, .spread, .explorer')) {
+        if (!section.checkVisibility()) continue;
+        const [left, right] = Array.from(section.children, el => el.getBoundingClientRect());
+        if (left.right > right.left + 1 || left.top >= right.bottom || right.top >= left.bottom) {
+          issues.push(section.className + ' columns overlap or stack');
+        }
+        if (section.matches('.explorer')) {
+          // The desktop 3D drawing can extend past its column, but must clear the text.
+          const graph = section.querySelector('.graph').getBoundingClientRect();
+          if (graph.left < -1 || graph.right > right.left + 1) issues.push('Graph outside its available space');
+          const centerY = box => box.top + box.height / 2;
+          if (Math.abs(centerY(left) - centerY(right)) > 2) issues.push('Graph and text columns misaligned');
+        }
+      }
+    }
+
+    // Treat the visible theme label as the hit target for its native select.
     const controls = 'a[href]:not(.skip), button, input, summary, .theme-options';
     const name = el => el.id || el.getAttribute('aria-label') || el.title || el.innerText.trim().slice(0, 40);
     const visible = el => el.checkVisibility({ visibilityProperty: true });
@@ -45,7 +71,7 @@ async function checkLayout(page, state) {
       const r = boxes.sort((a, b) => b.width - a.width)[0];
       const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
       const target = el.matches('.theme-options') ? el.querySelector('select') : el;
-      if (!target.contains(hit)) issues.push(name(el) + ' tap blocked by ' + (hit?.tagName || 'viewport'));
+      if (!target.contains(hit)) issues.push(name(el) + ' blocked by ' + (hit?.tagName || 'viewport'));
     }
     // Even a partial overlap can leave the centers of both controls clickable.
     const rows = '.masthead, .graph-bar, .layout-switch, .choices, .rotation-tools, .actions, .paper-links, .lane-controls';
@@ -83,27 +109,29 @@ async function checkThemeMenu(page) {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 }
 
-async function checkGraph(page, layout) {
+async function checkGraph(page, layout, activate) {
   await expect(page.locator('.explorer')).toHaveAttribute('data-layout', layout);
   await expect(page.locator('.explorer .graph')).toBeVisible();
   await checkLayout(page, layout + ' graph');
-  await page.tap('#reuse-figure');
+  await activate('#reuse-figure');
   await expect(page.locator('[data-export="html"]')).toBeVisible();
-  if (layout === 'flat') await page.tap('button[data-layout="spiral"]');
-  await page.tap('#camera-toggle');
+  if (layout === 'flat') await activate('button[data-layout="spiral"]');
+  await activate('#camera-toggle');
   await expect(page.locator('#camera-controls')).toBeVisible();
   for (const mode of ['layers', 'lanes']) {
-    await page.tap('button[data-mode="' + mode + '"]');
+    await activate('button[data-mode="' + mode + '"]');
     await expect(page.locator('.explorer')).toHaveAttribute('data-mode', mode);
     await checkLayout(page, mode + ' with camera and download controls');
   }
 }
 
-for (const [width, height] of phones) {
-  test.describe(width + 'px', () => {
-    test.use({ viewport: { width, height } });
+for (const [device, width, height] of screens) {
+  const touch = device !== 'desktop';
+  test.describe(device + ' ' + width + 'x' + height, () => {
+    test.use({ viewport: { width, height }, isMobile: touch, hasTouch: touch });
     for (const { path, dialog, layout } of pages) {
       test(path, async ({ page }) => {
+        const activate = selector => touch ? page.locator(selector).tap() : page.locator(selector).click();
         const errors = [];
         page.on('pageerror', error => errors.push(error.message));
         page.on('requestfailed', req => errors.push(req.url() + ' ' + req.failure().errorText));
@@ -121,7 +149,7 @@ for (const [width, height] of phones) {
         await checkLayout(page, 'dark');
 
         if (path === '/') {
-          await page.tap('#details summary');
+          await activate('#details summary');
           await expect(page.locator('#details .more')).toBeVisible();
           await checkLayout(page, 'expanded result');
         }
@@ -130,23 +158,23 @@ for (const [width, height] of phones) {
           const rows = await links.evaluateAll(items =>
             Object.values(Object.groupBy(items, link => link.offsetTop)).map(row => row.length)
           );
-          expect(rows, 'Research links on phones').toEqual([3, 2]);
+          expect(rows, 'Research link wrapping').toEqual(device === 'phone' ? [3, 2] : [5]);
         }
         if (path === '/target-pebbling-conjecture/') {
           await expect(page.locator('#coverage')).toBeVisible();
-          await page.tap('#coverage [data-lane="x"][data-step="1"]');
+          await activate('#coverage [data-lane="x"][data-step="1"]');
           await expect(page.locator('#x-index')).toHaveText('1');
           await checkLayout(page, 'updated source grids');
         }
         if (dialog) {
-          await page.tap('#cite');
+          await activate('#cite');
           await expect(page.locator('#cite-dialog')).toBeVisible();
           await checkLayout(page, 'citation');
-          await page.tap('#cite-dialog .close');
-          await page.tap('#view-graph');
+          await activate('#cite-dialog .close');
+          await activate('#view-graph');
           await expect(page.locator('dialog#graph-dialog')).toBeVisible();
         }
-        if (dialog || layout) await checkGraph(page, layout || 'flat');
+        if (dialog || layout) await checkGraph(page, layout || 'flat', activate);
         expect(errors, 'Browser errors').toEqual([]);
       });
     }

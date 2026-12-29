@@ -14,8 +14,6 @@ module.exports = defineConfig({
   },
   use: {
     baseURL,
-    isMobile: true,
-    hasTouch: true,
     colorScheme: 'light',
     reducedMotion: 'reduce',
     screenshot: { mode: 'only-on-failure', fullPage: true },
