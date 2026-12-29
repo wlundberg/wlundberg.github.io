@@ -3,26 +3,25 @@ const { test, expect } = require('@playwright/test');
 // Exercise the paper's live status without depending on GitHub availability or API quota.
 const repo = 'wlundberg/target-pebbling-lean4';
 const api = `https://api.github.com/repos/${repo}/actions/workflows/lean.yml/runs?branch=main&per_page=10`;
-const archiveApi = `https://api.github.com/repos/${repo}/contents/status.json?ref=verification-history`;
-const historyApi = `https://api.github.com/repos/${repo}/commits?sha=verification-history&path=status.json&per_page=100`;
-const revision = 'c0ffee12'.repeat(5);
-const priorApi = `https://api.github.com/repos/${repo}/contents/status.json?ref=${revision}`;
+const archiveApi = `https://api.github.com/repos/${repo}/contents/last-success.json?ref=verification-history`;
+const paper = '/target-pebbling-conjecture/';
 const emptyHistory = { total_count: 0, workflow_runs: [] };
 const run = {
-  id: 123, run_number: 15, run_attempt: 1, head_branch: 'main', head_repository: { full_name: repo }, event: 'push',
+  id: 123, run_number: 115, run_attempt: 1, head_branch: 'main', head_repository: { full_name: repo }, event: 'push',
   status: 'completed', conclusion: 'success', head_sha: 'abcdef12'.repeat(5),
-  updated_at: '2026-12-28T23:59:00Z',
+  updated_at: '2027-12-28T23:59:00Z',
 };
 const unsuccessful = {
-  ...run, id: 456, run_number: 16, event: 'schedule', conclusion: 'failure',
-  head_sha: '12345678'.repeat(5), updated_at: '2027-01-01T04:41:00Z',
+  ...run, id: 456, run_number: 116, event: 'schedule', conclusion: 'failure',
+  head_sha: '12345678'.repeat(5), updated_at: '2028-01-01T04:41:00Z',
 };
 const archived = {
-  id: 987, run_attempt: 2, run_number: 14, head_sha: run.head_sha, event: 'schedule',
-  status: 'completed', conclusion: 'success', updated_at: '2026-12-02T00:01:00Z',
-  verified_at_utc: '2026-12-01T23:59:45.123456+00:00',
+  id: 987, run_attempt: 2, run_number: 114, head_sha: '76543210'.repeat(5), event: 'schedule',
+  status: 'completed', conclusion: 'success', updated_at: '2027-12-02T00:01:00Z',
+  verified_at_utc: '2027-12-01T23:59:45.123456+00:00',
 };
-const savedRecord = `https://github.com/${repo}/blob/verification-history/runs/987-2.json`;
+const log = record => `https://github.com/${repo}/actions/runs/${record.id}/attempts/${record.run_attempt}`;
+const saved = record => `https://github.com/${repo}/blob/verification-history/runs/${record.id}-${record.run_attempt}.json`;
 
 // Routes registered by each test take priority. Never contact GitHub on a mismatch.
 test.beforeEach(async ({ page }) => {
@@ -38,9 +37,25 @@ async function mockArchive(page) {
   return requests;
 }
 
-async function mockHistory(page, number, attempt) {
-  const message = `Lean replay #${number} attempt ${attempt} (success)`;
-  await page.route(historyApi, route => route.fulfill({ json: [{ sha: revision, commit: { message } }] }));
+async function checkCitation(page, record, date) {
+  const panel = page.locator('#verification');
+  const isSaved = !!record.verified_at_utc;
+  const link = panel.getByRole('link');
+  await expect(link).toHaveAttribute('href', isSaved ? saved(record) : log(record));
+  await expect(link).toHaveAccessibleName(isSaved ? 'View saved record' : 'View verification log');
+  await expect(panel.locator('.verification-result')).toHaveText('Verified with Lean 4');
+  await expect(panel.locator('.verification-details')).toHaveText(`${date} · Commit ${record.head_sha.slice(0, 7)}`);
+  await expect(panel.locator('.passed')).toBeVisible();
+  await expect(panel.locator('time:visible')).toHaveCount(1);
+  await expect(panel).not.toContainText(/unsuccessful|failed|pending|unavailable/i);
+}
+
+// Wait for the fallback response before checking that it didn't replace a better record.
+async function afterArchive(page, navigate = () => page.goto(paper)) {
+  const response = page.waitForResponse(archiveApi);
+  await navigate();
+  await (await response).finished();
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 }
 
 const screens = [
@@ -176,46 +191,30 @@ for (const [device, width, height] of screens) {
   const touch = device !== 'desktop';
   test.describe(device + ' ' + width + 'x' + height, () => {
     test.use({ viewport: { width, height }, isMobile: touch, hasTouch: touch });
-    test('Archived verification when GitHub confirms an empty run history', async ({ page }) => {
+    test('An expired live history links to the saved success', async ({ page }) => {
       await page.route(api, route => route.fulfill({ json: emptyHistory }));
       const archiveRequests = await mockArchive(page);
-      await page.goto('/target-pebbling-conjecture/');
-      const panel = page.locator('#verification');
-      await expect(panel.getByText('Archived Lean 4 verification')).toBeVisible();
-      await expect(panel.locator('.clock')).toBeVisible();
-      await expect(panel.locator('.passed')).toBeHidden();
-      await expect(panel.locator('.info')).toBeHidden();
-      await expect(panel.locator('.verification-previous')).toBeHidden();
+      await page.goto(paper);
+      await checkCitation(page, archived, '1 December 2027');
       expect(archiveRequests).toEqual(['application/vnd.github.raw+json']);
-      await expect(panel.locator('.verification-details:visible')).toHaveText('1 December 2026 · Commit abcdef1');
-      await expect(panel.getByRole('link')).toHaveAccessibleName('View saved record');
-      await expect(panel.getByRole('link')).toHaveAttribute('href', savedRecord);
       await checkLayout(page, 'archive, light');
       await checkThemeMenu(page);
       await checkLayout(page, 'archive, dark');
     });
 
-    test('An unsuccessful recheck keeps its own log and shows the previous main pass', async ({ page }) => {
+    test('An unsuccessful recheck keeps the green citation for the last trusted pass', async ({ page }) => {
       const pr = { ...run, event: 'pull_request', head_sha: 'eeeeeeee'.repeat(5) };
       const fork = { ...pr, event: 'push', head_repository: { full_name: 'fork/repo' } };
       await page.route(api, route => route.fulfill({ json: { workflow_runs: [unsuccessful, pr, fork, run] } }));
-      await page.goto('/target-pebbling-conjecture/');
-      const panel = page.locator('#verification');
-      const prior = panel.locator('.verification-previous');
-      await expect(panel).toHaveAttribute('data-result', 'failure');
-      await expect(panel.locator('.verification-result')).toHaveText('Latest Lean 4 recheck unsuccessful');
-      await expect(panel.locator('.verification-details')).toHaveText('1 January 2027 · Commit 1234567');
-      await expect(panel.getByRole('link')).toHaveAttribute('href', `https://github.com/${repo}/actions/runs/456`);
-      await expect(prior).toContainText('Last successful verification');
-      await expect(prior.locator('time')).toHaveText('28 December 2026');
-      await expect(prior.locator('code')).toHaveText('abcdef1');
-      await expect(panel.locator('.passed')).toBeHidden();
-      await expect(panel.locator('.info')).toBeVisible();
+      await mockArchive(page);
+      await afterArchive(page);
+      await checkCitation(page, run, '28 December 2027');
+      await expect(page.getByRole('link', { name: 'Verification history' })).toBeVisible();
       for (const theme of ['light', 'dark']) {
         if (theme === 'dark') await checkThemeMenu(page);
-        await checkLayout(page, 'unsuccessful recheck, ' + theme);
-        const neutral = await panel.locator('.verification-details').evaluate(el => getComputedStyle(el).color);
-        await expect(panel.locator('.info')).toHaveCSS('color', neutral);
+        await checkLayout(page, 'previous pass, ' + theme);
+        await expect(page.locator('#verification .passed')).toHaveCSS('color',
+          theme === 'dark' ? 'rgb(92, 219, 155)' : 'rgb(24, 129, 84)');
       }
     });
 
@@ -238,15 +237,7 @@ for (const [device, width, height] of screens) {
         await expect(page.locator('.masthead nav, .graph-bar')).toBeVisible();
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
         if (path === '/target-pebbling-conjecture/') {
-          const panel = page.locator('#verification');
-          await expect(panel).toContainText('Full Lean 4 verification passed');
-          await expect(panel.locator('.passed')).toBeVisible();
-          await expect(panel.locator('.info')).toBeHidden();
-          await expect(panel.locator('.verification-previous')).toBeHidden();
-          await expect(panel.locator('.clock')).toBeHidden();
-          await expect(panel).toContainText('28 December 2026 · Commit abcdef1');
-          await expect(panel.getByRole('link', { name: 'View verification log' }))
-            .toHaveAttribute('href', `https://github.com/${repo}/actions/runs/123`);
+          await checkCitation(page, run, '28 December 2027');
         }
         await checkLayout(page, 'light');
         await checkThemeMenu(page);
@@ -295,144 +286,104 @@ for (const [device, width, height] of screens) {
   });
 }
 
-test('Full replay only reports trusted main runs and never falls back to an older success', async ({ page }) => {
-  const archiveRequests = await mockArchive(page);
-  const fork = { ...run, event: 'pull_request', head_repository: { full_name: 'fork/repo' } };
-  const latest = { ...unsuccessful, event: 'workflow_dispatch' };
-  await page.route(api, route => route.fulfill({ json: { workflow_runs: [fork, latest, run] } }));
-  await page.goto('/target-pebbling-conjecture/');
-  const panel = page.locator('#verification');
-  await expect(panel).toContainText('Latest Lean 4 recheck unsuccessful');
-  await expect(panel.locator('.info')).toBeVisible();
-  await expect(panel.locator('.passed')).toBeHidden();
-  await expect(panel.getByRole('link')).toHaveAttribute('href', `https://github.com/${repo}/actions/runs/456`);
-  await expect(panel.locator('.clock')).toBeHidden();
-  Object.assign(latest, { id: null, updated_at: null, head_sha: null });
-  await page.reload();
-  await expect(panel.locator('.info')).toBeVisible();
-  await expect(panel.locator('.verification-details')).toBeHidden();
-  await expect(panel.getByRole('link')).toHaveCount(0);
-  latest.status = 'in_progress';
-  latest.conclusion = null;
-  await page.reload();
-  await expect(panel).toContainText('verification in progress');
-  await expect(panel.locator('.verification-mark path:visible')).toHaveCount(0);
-  await expect(panel).not.toHaveAttribute('data-result', 'success');
-  expect(archiveRequests).toHaveLength(0);
+test('A successful main replay links to its exact attempt without a second request', async ({ page }) => {
+  const requests = await mockArchive(page);
+  for (const event of ['push', 'schedule', 'workflow_dispatch']) {
+    const latest = { ...run, event, run_attempt: 2 };
+    await page.route(api, route => route.fulfill({ json: { workflow_runs: [latest, run] } }), { times: 1 });
+    await page.goto(paper);
+    await checkCitation(page, latest, '28 December 2027');
+  }
+  expect(requests).toEqual([]);
 });
 
-test('Returning to an archived page shows the new scheduled run, even if it failed', async ({ page }) => {
-  const archiveRequests = await mockArchive(page);
+test('Returning to a page never regresses a verified citation', async ({ page }) => {
   let runs = [];
   await page.route(api, route => route.fulfill({ json: { total_count: runs.length, workflow_runs: runs } }));
-  await page.goto('/target-pebbling-conjecture/');
-  const panel = page.locator('#verification');
-  await expect(panel.locator('.clock')).toBeVisible();
-  for (const [conclusion, text] of [['failure', 'Latest Lean 4 recheck unsuccessful'],
-    ['cancelled', 'Full Lean 4 verification cancelled'], ['timed_out', 'Full Lean 4 verification timed out']]) {
-    runs = [{ ...unsuccessful, id: 789, conclusion }, run];
-    await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
-    await expect(panel.locator('.verification-result:visible')).toHaveText(text);
-    await expect(panel.getByRole('link')).toHaveAttribute('href', `https://github.com/${repo}/actions/runs/789`);
-    await expect(panel.locator('.clock')).toBeHidden();
-    await expect(panel.locator('.passed')).toBeHidden();
-  }
-  expect(archiveRequests).toHaveLength(1);
+  await mockArchive(page);
+  const restore = () => page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+  await page.goto(paper);
+  await checkCitation(page, archived, '1 December 2027');
+  runs = [run];
+  await restore();
+  await checkCitation(page, run, '28 December 2027');
+  runs = [unsuccessful];
+  await afterArchive(page, restore);
+  await checkCitation(page, run, '28 December 2027');
 });
 
-test('An archived failure or interruption remains visible after live history expires', async ({ page }) => {
-  await page.route(api, route => route.fulfill({ json: emptyHistory }));
-  await mockHistory(page, 13, 1);
-  const previous = { ...archived, id: 982, run_number: 13, run_attempt: 1, head_sha: '76543210'.repeat(5) };
-  await page.route(priorApi, route => route.fulfill({ json: previous }));
-  const panel = page.locator('#verification');
-  for (const [conclusion, text] of [['failure', 'Archived Lean 4 recheck unsuccessful'],
-    ['cancelled', 'Archived Lean 4 verification cancelled'], ['timed_out', 'Archived Lean 4 verification timed out']]) {
-    const record = { ...archived, conclusion, verified_at_utc: undefined };
-    await page.route(archiveApi, route => route.fulfill({ json: record }), { times: 1 });
-    await page.goto('/target-pebbling-conjecture/');
-    await expect(panel.locator('.verification-result')).toHaveText(text);
-    await expect(panel.locator('.verification-details')).toHaveText('2 December 2026 · Commit abcdef1');
-    await expect(panel.getByRole('link', { name: 'View saved record' })).toHaveAttribute('href', savedRecord);
-    await expect(panel.locator('.passed')).toBeHidden();
-    if (conclusion === 'failure') {
-      await expect(panel.locator('.info')).toBeVisible();
-      await expect(panel.locator('.verification-previous time')).toHaveText('1 December 2026');
-      await expect(panel.locator('.verification-previous code')).toHaveText('7654321');
-    }
+test('Interrupted and unsuccessful runs never get a verification date', async ({ page }) => {
+  await mockArchive(page);
+  for (const result of [
+    { conclusion: 'failure' }, { conclusion: 'cancelled' }, { conclusion: 'timed_out' },
+    { conclusion: 'skipped' }, { status: 'in_progress', conclusion: null }, { status: 'queued', conclusion: null },
+  ]) {
+    const latest = { ...unsuccessful, ...result };
+    await page.route(api, route => route.fulfill({ json: { workflow_runs: [latest] } }), { times: 1 });
+    await page.goto(paper);
+    await checkCitation(page, archived, '1 December 2027');
   }
 });
 
-test('A successful first attempt can precede a failed rerun of the same commit', async ({ page }) => {
+test('A failed retry can still cite a saved first attempt until another attempt succeeds', async ({ page }) => {
   const retry = { ...unsuccessful, run_attempt: 2 };
+  const first = { ...unsuccessful, conclusion: 'success', verified_at_utc: '2027-12-31T23:57:00Z' };
   await page.route(api, route => route.fulfill({ json: { workflow_runs: [retry, run] } }));
-  await mockHistory(page, 16, 1);
-  const first = { ...unsuccessful, conclusion: 'success', verified_at_utc: '2026-12-31T23:57:00Z' };
-  await page.route(priorApi, route => route.fulfill({ json: first }));
-  await page.goto('/target-pebbling-conjecture/');
-  const panel = page.locator('#verification');
-  await expect(panel.locator('.verification-previous code')).toHaveText('1234567');
-  await expect(panel.locator('.verification-previous time')).toHaveText('31 December 2026');
-  await expect(panel).toHaveAttribute('data-result', 'failure');
+  await page.route(archiveApi, route => route.fulfill({ json: first }));
+  await page.goto(paper);
+  await checkCitation(page, first, '31 December 2027');
   Object.assign(retry, { run_attempt: 3, conclusion: 'success' });
   await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
-  await expect(panel).toHaveAttribute('data-result', 'success');
-  await expect(panel.locator('.verification-previous')).toBeHidden();
-  await expect(panel.locator('.info')).toBeHidden();
+  await checkCitation(page, retry, '1 January 2028');
 });
 
-test('Missing or invalid history cannot replace an unsuccessful result', async ({ page }) => {
-  await page.route(api, route => route.fulfill({ json: { workflow_runs: [unsuccessful] } }));
-  await mockHistory(page, 14, 2);
-  const panel = page.locator('#verification');
-  for (const response of [{ status: 404 }, { json: { ...archived, conclusion: 'failure' } },
-    { json: { ...archived, event: 'pull_request' } }, { json: { ...archived, head_sha: 'invalid' } }]) {
-    await page.route(priorApi, route => route.fulfill(response), { times: 1 });
-    const history = page.waitForResponse(priorApi);
-    await page.goto('/target-pebbling-conjecture/');
-    await (await history).finished();
-    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    await expect(panel).toHaveAttribute('data-result', 'failure');
-    await expect(panel.locator('.verification-previous')).toBeHidden();
-    await expect(panel.getByRole('link')).toHaveAttribute('href', `https://github.com/${repo}/actions/runs/456`);
-  }
-});
-
-test('A missing, incomplete or malformed archive cannot produce a pass', async ({ page }) => {
-  await page.route(api, route => route.fulfill({ json: emptyHistory }));
-  const panel = page.locator('#verification');
+test('A missing or invalid saved pass cannot overwrite a live pass', async ({ page }) => {
+  await page.route(api, route => route.fulfill({ json: { workflow_runs: [unsuccessful, run] } }));
+  const newer = { ...archived, run_number: 117 };
   for (const response of [
     { status: 404 }, { status: 500 }, { body: 'invalid JSON' },
-    { json: { ...archived, status: 'in_progress' } },
-    { json: { ...archived, verified_at_utc: null } },
-    { json: { ...archived, head_sha: 'not-a-commit' } },
-    { json: { ...archived, run_attempt: 0 } },
+    { json: { ...newer, status: 'in_progress' } }, { json: { ...newer, conclusion: 'failure' } },
+    { json: { ...newer, verified_at_utc: null } }, { json: { ...newer, head_sha: 'not-a-commit' } },
+    { json: { ...newer, event: 'pull_request' } }, { json: { ...newer, run_attempt: 0 } },
   ]) {
     await page.route(archiveApi, route => route.fulfill(response), { times: 1 });
-    await page.goto('/target-pebbling-conjecture/');
-    await expect(panel).toContainText('status unavailable');
-    await expect(panel.locator('.verification-mark path:visible')).toHaveCount(0);
-    await expect(panel.getByRole('link')).toHaveCount(0);
+    await afterArchive(page);
+    await checkCitation(page, run, '28 December 2027');
   }
 });
 
-test('Verification history remains accessible when no live result is available', async ({ page }) => {
-  const archiveRequests = await mockArchive(page);
+test('The page keeps its built-in saved citation if neither API provides a verified pass', async ({ page }) => {
+  await page.route('**/verification.js*', route => route.fulfill({ contentType: 'application/javascript', body: '' }),
+    { times: 1 });
+  await page.goto(paper);
   const panel = page.locator('#verification');
+  const link = panel.getByRole('link');
+  const href = await link.getAttribute('href');
+  expect(href).toMatch(/\/blob\/verification-history\/runs\/\d+-\d+\.json$/);
+  const details = await panel.locator('.verification-details').innerText();
+  expect(details).toMatch(/\d+ \w+ \d{4} · Commit [a-f0-9]{7}/);
+  await page.route(api, route => route.fulfill({ status: 403 }));
+  await page.route(archiveApi, route => route.fulfill({ status: 500 }));
+  await afterArchive(page);
+  await expect(panel.locator('.verification-result')).toHaveText('Verified with Lean 4');
+  await expect(panel.locator('.verification-details')).toHaveText(details);
+  await expect(panel.locator('.passed')).toBeVisible();
+  await expect(link).toHaveAttribute('href', href);
+  await expect(page.getByRole('link', { name: 'Verification history' })).toBeVisible();
+});
+
+test('A saved success covers missing, malformed or untrusted live results', async ({ page }) => {
+  await mockArchive(page);
   for (const response of [
     { status: 403 }, { status: 404 }, { status: 500 }, { body: 'invalid JSON' },
     { json: { workflow_runs: [] } }, { json: { total_count: 1, workflow_runs: [] } },
     { json: { total_count: 0, workflow_runs: null } },
-    { json: { total_count: 1, workflow_runs: [{ ...run, head_sha: null }] } },
-    { json: { total_count: 2, workflow_runs: [{ ...run, head_repository: null }, run] } },
-    { json: { total_count: 1, workflow_runs: [{ ...run, event: 'pull_request' }] } },
+    ...[{ head_sha: null }, { head_repository: null }, { event: 'pull_request' }, { head_branch: 'dev' },
+      { id: null }, { run_attempt: 0 }, { updated_at: 'invalid' }].map(change =>
+      ({ json: { workflow_runs: [{ ...run, ...change }] } })),
   ]) {
     await page.route(api, route => route.fulfill(response), { times: 1 });
-    await page.goto('/target-pebbling-conjecture/');
-    await expect(panel).toContainText('status unavailable');
-    await expect(panel.locator('.verification-mark path:visible')).toHaveCount(0);
-    await expect(panel.getByRole('link')).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Verification history' })).toBeVisible();
+    await page.goto(paper);
+    await checkCitation(page, archived, '1 December 2027');
   }
-  expect(archiveRequests).toHaveLength(0);
 });
