@@ -1,0 +1,10 @@
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/.github/mobile-layout"
+    schedule:
+      interval: "monthly"
+    allow:
+      - dependency-name: "@playwright/test"
+    versioning-strategy: "increase"
+    open-pull-requests-limit: 1

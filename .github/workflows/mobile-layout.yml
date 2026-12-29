@@ -10,14 +10,8 @@ on:
       - 'assets/**'
       - '.github/mobile-layout/**'
       - '.github/workflows/mobile-layout.yml'
+  # Run the full suite on every PR, including Playwright and lockfile updates.
   pull_request:
-    paths:
-      - '**/*.html'
-      - '**/*.css'
-      - '**/*.js'
-      - 'assets/**'
-      - '.github/mobile-layout/**'
-      - '.github/workflows/mobile-layout.yml'
   workflow_dispatch:
 
 permissions:
