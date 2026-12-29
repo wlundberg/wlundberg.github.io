@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KC2XESQ58Tar+ltLp0fTKNVs7ol3AtUstuy18v/IMf8='; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KC2XESQ58Tar+ltLp0fTKNVs7ol3AtUstuy18v/IMf8='; connect-src 'self' https://api.github.com/repos/wlundberg/target-pebbling-lean4/actions/workflows/lean.yml/runs; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>A counterexample to the target pebbling conjecture | William Lundberg</title>
   <meta name="author" content="William Lundberg">
@@ -40,7 +40,7 @@
   </script>
   <link rel="stylesheet" href="../style.css?v=25" data-explorer-style>
   <link rel="stylesheet" href="../graph-controls.css?v=8" data-explorer-style>
-  <link rel="stylesheet" href="paper.css?v=5">
+  <link rel="stylesheet" href="paper.css?v=6">
   <script defer src="../graph-offline.js?v=2"></script>
   <script defer src="../graph.js?v=4"></script>
   <script defer src="../site.js?v=17"></script>
@@ -49,6 +49,7 @@
   <script defer src="../graph-pdf.js?v=1"></script>
   <script defer src="../graph-export.js?v=3"></script>
   <script defer src="coverage.js"></script>
+  <script defer src="verification.js"></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -207,13 +208,22 @@
         </div>
       </section>
 
-      <section class="spread" aria-labelledby="formal-heading">
+      <section class="spread" id="formal-proof" aria-labelledby="formal-heading">
         <div class="marginal">
           <h2 id="formal-heading">Formal proof</h2>
           <a href="https://github.com/wlundberg/target-pebbling-lean4/releases/tag/v1.0.0">Lean release v1.0.0 <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
         </div>
         <div class="reading">
           <p>The <a href="https://github.com/wlundberg/target-pebbling-lean4">Lean 4 formalization</a> covers all 21 numbered results. The theorem <a href="https://github.com/wlundberg/target-pebbling-lean4/blob/v1.0.0/Proofs/PTarget.lean#L34"><code>GP.Game.example92</code></a> gives the two bounds for <i>J<sub>9</sub></i>. The theorem <a href="https://github.com/wlundberg/target-pebbling-lean4/blob/v1.0.0/Proofs/PTarget.lean#L56"><code>GP.Game.refutation</code></a> shows how they disprove all four formulations in the paper.</p>
+          <div class="verification" id="verification" role="status" aria-atomic="true" hidden>
+            <div>
+              <span class="verification-result">Checking Lean 4 verification…</span>
+              <div class="verification-details" hidden>
+                <time></time> · Commit <code></code>
+              </div>
+            </div>
+            <a hidden>View run <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+          </div>
           <div class="actions">
             <a href="https://github.com/wlundberg/target-pebbling-lean4/blob/v1.0.0/docs/guide-to-the-lean-proofs.pdf">Proof guide (PDF)</a>
             <a href="https://github.com/wlundberg/target-pebbling-lean4#verification">Verification instructions</a>
