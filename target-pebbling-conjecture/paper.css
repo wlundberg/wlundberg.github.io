@@ -83,15 +83,16 @@
 .verification-mark { width: 100%; margin-top: .125rem; color: var(--quiet) }
 .verification-mark path { display: none }
 .verification[data-result="success"] .passed,
-.verification[data-result="failure"] .failed,
+.verification[data-result="failure"] .info,
 .verification[data-result="archived"] .clock { display: inline }
 .verification[data-result="success"] .verification-mark { color: #188154 }
 [data-theme="dark"] .verification[data-result="success"] .verification-mark { color: #5cdb9b }
-.verification[data-result="failure"] .verification-mark { color: var(--target) }
 .verification-result { color: var(--ink); font-weight: 530; letter-spacing: -.012em; text-wrap: pretty }
-.verification-details { margin-top: .1875rem; color: var(--quiet); font-size: .8125rem }
-.verification-details span { white-space: nowrap }
-.verification-details code { font-size: .96em }
+.verification-details, .verification-previous { margin-top: .1875rem; color: var(--quiet); font-size: .8125rem }
+.verification-previous { grid-column: 2 / -1; margin-top: .5rem }
+.verification-previous > span { color: var(--text); font-weight: 510 }
+.verification-details span, .verification-previous div span { white-space: nowrap }
+.verification code { font-size: .96em }
 .verification a {
   display: inline-flex; align-items: center; place-self: center start;
   gap: .25rem; min-height: 2rem; font-weight: 480; text-underline-offset: .25em;
@@ -99,7 +100,7 @@
 .verification .icon { width: 1em; height: 1em }
 @media (max-width: 530px) {
   .verification { grid-template-columns: 1.125rem minmax(0, 1fr); font-size: .85rem }
-  .verification-details { font-size: .785rem }
+  .verification-details, .verification-previous { font-size: .785rem }
   .verification a { grid-column: 2 }
 }
 @media (pointer: coarse) { .verification a { min-height: 2.75rem } }

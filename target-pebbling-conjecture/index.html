@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KC2XESQ58Tar+ltLp0fTKNVs7ol3AtUstuy18v/IMf8='; connect-src 'self' https://api.github.com/repos/wlundberg/target-pebbling-lean4/actions/workflows/lean.yml/runs https://api.github.com/repos/wlundberg/target-pebbling-lean4/contents/status.json; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KC2XESQ58Tar+ltLp0fTKNVs7ol3AtUstuy18v/IMf8='; connect-src 'self' https://api.github.com/repos/wlundberg/target-pebbling-lean4/actions/workflows/lean.yml/runs https://api.github.com/repos/wlundberg/target-pebbling-lean4/contents/status.json https://api.github.com/repos/wlundberg/target-pebbling-lean4/commits; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>A counterexample to the target pebbling conjecture | William Lundberg</title>
   <meta name="author" content="William Lundberg">
@@ -40,7 +40,7 @@
   </script>
   <link rel="stylesheet" href="../style.css?v=25" data-explorer-style>
   <link rel="stylesheet" href="../graph-controls.css?v=8" data-explorer-style>
-  <link rel="stylesheet" href="paper.css?v=8">
+  <link rel="stylesheet" href="paper.css?v=9">
   <script defer src="../graph-offline.js?v=2"></script>
   <script defer src="../graph.js?v=4"></script>
   <script defer src="../site.js?v=17"></script>
@@ -49,7 +49,7 @@
   <script defer src="../graph-pdf.js?v=1"></script>
   <script defer src="../graph-export.js?v=3"></script>
   <script defer src="coverage.js"></script>
-  <script defer src="verification.js?v=4"></script>
+  <script defer src="verification.js?v=5"></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -219,7 +219,7 @@
             <svg class="verification-mark" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="10" cy="10" r="8.6"/>
               <path class="passed" d="m6.1 10.1 2.6 2.6 5.3-5.5"/>
-              <path class="failed" d="m7 7 6 6M13 7l-6 6"/>
+              <path class="info" d="M9.8 6.2h.4M10 9.3v4.6"/>
               <path class="clock" d="M10 5v5l3.4 2"/>
             </svg>
             <div>
@@ -229,6 +229,10 @@
               </div>
             </div>
             <a hidden><span>View verification log</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+            <div class="verification-previous" hidden>
+              <span>Last successful verification</span>
+              <div><time></time> <span>· Commit <code></code></span></div>
+            </div>
           </div>
           <div class="actions">
             <a href="https://github.com/wlundberg/target-pebbling-lean4/blob/v1.0.0/docs/guide-to-the-lean-proofs.pdf">Proof guide (PDF)</a>
