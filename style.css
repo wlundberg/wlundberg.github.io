@@ -105,6 +105,8 @@ nav a[aria-current] { text-decoration: underline; text-underline-offset: .37em; 
 #theme .icon { width: 1.13rem; height: 1.13rem }
 .theme-options {
   position:relative; display:grid; place-items:center;
+  /* WebKit can extend the page to fit the native select's option text. */
+  overflow:clip;
   width:1.55rem; height:2.5rem; border-radius:.3rem; color:var(--quiet)
 }
 .theme-options .icon { width:.95rem; height:.95rem }
@@ -209,8 +211,6 @@ h3 a:hover { color: var(--accent) }
 .missing h1 { font-size:clamp(2.4rem,5vw,3.8rem); margin:.6rem 0 1rem }
 .missing h1 + p { color:var(--text); line-height:1.55 }
 .missing .actions { margin-top:1.5rem }
-/* Keep the native theme menu from widening the Research page in WebKit. */
-.archive .theme-options { overflow: clip }
 .archive h1 {
   font-size: clamp(2.42rem,4.12vw,3.14rem); letter-spacing: -.033em; line-height: 1.1;
   margin: clamp(2rem,4.3vw,3.4rem) 0 clamp(1.45rem,3vw,2.25rem);
