@@ -209,6 +209,8 @@ h3 a:hover { color: var(--accent) }
 .missing h1 { font-size:clamp(2.4rem,5vw,3.8rem); margin:.6rem 0 1rem }
 .missing h1 + p { color:var(--text); line-height:1.55 }
 .missing .actions { margin-top:1.5rem }
+/* Keep the native theme menu from widening the Research page in WebKit. */
+.archive .theme-options { overflow: clip }
 .archive h1 {
   font-size: clamp(2.42rem,4.12vw,3.14rem); letter-spacing: -.033em; line-height: 1.1;
   margin: clamp(2rem,4.3vw,3.4rem) 0 clamp(1.45rem,3vw,2.25rem);
@@ -429,7 +431,6 @@ pre { margin-top: 1.25rem; padding: 1rem; background: var(--highlight); color: v
   .section-label { display: flex; align-items: center; justify-content: space-between }
   .archive .spread { padding-block: 1.7rem 2rem; gap: 1rem }
   .archive h2 { font-size: 1.4rem; color: var(--quiet); font-variant-numeric: lining-nums }
-  .works .actions { justify-content: space-between; column-gap: .5rem; width: min(100%,20rem) }
   h2 { font-size: 1.8rem }
   h3 { font-size: 1.5rem; margin-top: 0; line-height:1.24 }
   .paper-meta { margin: .52rem 0 .9rem; font-size: .865rem }
@@ -455,6 +456,9 @@ pre { margin-top: 1.25rem; padding: 1rem; background: var(--highlight); color: v
   .profiles a,.actions a,.actions button,summary { font-size: .9rem; min-height:2.6rem }
   footer { font-size: .78rem }
   .more p:last-child { font-size: .91rem }
+}
+@media (max-width: 500px) {
+  .works .actions { max-width: 19rem; column-gap: 1.25rem }
 }
 @media (max-width: 400px) {
   .dialog-body { padding: 2.65rem 1.1rem 1.2rem }
