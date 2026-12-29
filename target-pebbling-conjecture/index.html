@@ -40,7 +40,7 @@
   </script>
   <link rel="stylesheet" href="../style.css?v=25" data-explorer-style>
   <link rel="stylesheet" href="../graph-controls.css?v=8" data-explorer-style>
-  <link rel="stylesheet" href="paper.css?v=6">
+  <link rel="stylesheet" href="paper.css?v=7">
   <script defer src="../graph-offline.js?v=2"></script>
   <script defer src="../graph.js?v=4"></script>
   <script defer src="../site.js?v=17"></script>
@@ -49,7 +49,7 @@
   <script defer src="../graph-pdf.js?v=1"></script>
   <script defer src="../graph-export.js?v=3"></script>
   <script defer src="coverage.js"></script>
-  <script defer src="verification.js"></script>
+  <script defer src="verification.js?v=2"></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -216,13 +216,18 @@
         <div class="reading">
           <p>The <a href="https://github.com/wlundberg/target-pebbling-lean4">Lean 4 formalization</a> covers all 21 numbered results. The theorem <a href="https://github.com/wlundberg/target-pebbling-lean4/blob/v1.0.0/Proofs/PTarget.lean#L34"><code>GP.Game.example92</code></a> gives the two bounds for <i>J<sub>9</sub></i>. The theorem <a href="https://github.com/wlundberg/target-pebbling-lean4/blob/v1.0.0/Proofs/PTarget.lean#L56"><code>GP.Game.refutation</code></a> shows how they disprove all four formulations in the paper.</p>
           <div class="verification" id="verification" role="status" aria-atomic="true" hidden>
+            <svg class="verification-mark" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="10" cy="10" r="8.6"/>
+              <path class="passed" d="m6.1 10.1 2.6 2.6 5.3-5.5"/>
+              <path class="failed" d="m7 7 6 6M13 7l-6 6"/>
+            </svg>
             <div>
               <span class="verification-result">Checking Lean 4 verification…</span>
               <div class="verification-details" hidden>
-                <time></time> · Commit <code></code>
+                <time></time> <span>· Commit <code></code></span>
               </div>
             </div>
-            <a hidden>View run <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+            <a hidden>View verification log <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
           </div>
           <div class="actions">
             <a href="https://github.com/wlundberg/target-pebbling-lean4/blob/v1.0.0/docs/guide-to-the-lean-proofs.pdf">Proof guide (PDF)</a>

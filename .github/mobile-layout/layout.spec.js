@@ -162,9 +162,12 @@ for (const [device, width, height] of screens) {
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
         if (path === '/target-pebbling-conjecture/') {
           const panel = page.locator('#verification');
-          await expect(panel).toContainText('Latest full Lean 4 verification passed');
+          await expect(panel).toContainText('Full Lean 4 verification passed');
+          await expect(panel.locator('.passed')).toBeVisible();
+          await expect(panel.locator('.failed')).toBeHidden();
           await expect(panel).toContainText('28 December 2026 · Commit abcdef1');
-          await expect(panel.locator('a')).toHaveAttribute('href', `https://github.com/${repo}/actions/runs/123`);
+          await expect(panel.getByRole('link', { name: 'View verification log' }))
+            .toHaveAttribute('href', `https://github.com/${repo}/actions/runs/123`);
         }
         await checkLayout(page, 'light');
         await checkThemeMenu(page);
@@ -220,11 +223,14 @@ test('Full replay only reports trusted main runs and never falls back to an olde
   await page.goto('/target-pebbling-conjecture/');
   const panel = page.locator('#verification');
   await expect(panel).toContainText('verification failed');
+  await expect(panel.locator('.failed')).toBeVisible();
+  await expect(panel.locator('.passed')).toBeHidden();
   await expect(panel.locator('a')).toHaveAttribute('href', `https://github.com/${repo}/actions/runs/456`);
   latest.status = 'in_progress';
   latest.conclusion = null;
   await page.reload();
   await expect(panel).toContainText('verification in progress');
+  await expect(panel.locator('.verification-mark path:visible')).toHaveCount(0);
   await expect(panel).not.toHaveAttribute('data-result', 'success');
 });
 
@@ -234,6 +240,7 @@ test('Verification history remains accessible when no live result is available',
     await page.route(api, route => route.fulfill(response), { times: 1 });
     await page.goto('/target-pebbling-conjecture/');
     await expect(panel).toContainText('status unavailable');
+    await expect(panel.locator('.verification-mark path:visible')).toHaveCount(0);
     await expect(panel.locator('a')).toBeHidden();
     await expect(page.getByRole('link', { name: 'Verification history' })).toBeVisible();
   }
