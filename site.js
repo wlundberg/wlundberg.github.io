@@ -107,6 +107,8 @@ if (contact) {
   }
   markSection();
   window.addEventListener('hashchange', markSection);
+  // “Read the result” uses pushState, which doesn't fire hashchange.
+  $('graph-dialog')?.addEventListener('close', markSection);
 }
 
 for (const modal of document.querySelectorAll('dialog')) {

@@ -171,10 +171,20 @@ for (const [device, width, height] of screens) {
           await expect(page.locator('#cite-dialog')).toBeVisible();
           await checkLayout(page, 'citation');
           await activate('#cite-dialog .close');
+          if (path === '/') {
+            await activate('nav a[href="#contact"]');
+            await expect(page.locator('nav a[href="#contact"]')).toHaveAttribute('aria-current', 'location');
+          }
           await activate('#view-graph');
           await expect(page.locator('dialog#graph-dialog')).toBeVisible();
         }
         if (dialog || layout) await checkGraph(page, layout || 'flat', activate);
+        if (path === '/') {
+          await activate('#read-result');
+          await expect(page).toHaveURL('/#details');
+          await expect(page.locator('#details .more')).toBeVisible();
+          await expect(page.locator('nav a[href="#contact"]')).not.toHaveAttribute('aria-current');
+        }
         expect(errors, 'Browser errors').toEqual([]);
       });
     }
