@@ -1,5 +1,14 @@
 const { test, expect } = require('@playwright/test');
 
+// Exercise the paper's live status without depending on GitHub availability or API quota.
+const repo = 'wlundberg/target-pebbling-lean4';
+const api = `https://api.github.com/repos/${repo}/actions/workflows/lean.yml/runs?branch=main&per_page=10`;
+const run = {
+  id: 123, head_branch: 'main', head_repository: { full_name: repo }, event: 'push',
+  status: 'completed', conclusion: 'success', head_sha: 'abcdef12'.repeat(5),
+  updated_at: '2026-12-28T23:59:00Z',
+};
+
 const screens = [
   ['phone', 320, 568],
   ['phone', 375, 667],
@@ -142,12 +151,21 @@ for (const [device, width, height] of screens) {
         page.on('response', res => {
           if (res.status() >= 400) errors.push(res.url() + ' HTTP ' + res.status());
         });
+        if (path === '/target-pebbling-conjecture/') {
+          await page.route(api, route => route.fulfill({ json: { workflow_runs: [run] } }));
+        }
         const response = await page.goto(path);
         expect(response.status()).toBe(200);
         expect(errors, 'Page load').toEqual([]);
         await expect(page.locator('main')).toBeVisible();
         await expect(page.locator('.masthead nav, .graph-bar')).toBeVisible();
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+        if (path === '/target-pebbling-conjecture/') {
+          const panel = page.locator('#verification');
+          await expect(panel).toContainText('Latest full Lean 4 verification passed');
+          await expect(panel).toContainText('28 December 2026 · Commit abcdef1');
+          await expect(panel.locator('a')).toHaveAttribute('href', `https://github.com/${repo}/actions/runs/123`);
+        }
         await checkLayout(page, 'light');
         await checkThemeMenu(page);
         await checkLayout(page, 'dark');
@@ -194,3 +212,29 @@ for (const [device, width, height] of screens) {
     }
   });
 }
+
+test('Full replay only reports trusted main runs and never falls back to an older success', async ({ page }) => {
+  const fork = { ...run, event: 'pull_request', head_repository: { full_name: 'fork/repo' } };
+  const latest = { ...run, id: 456, event: 'workflow_dispatch', conclusion: 'failure' };
+  await page.route(api, route => route.fulfill({ json: { workflow_runs: [fork, latest, run] } }));
+  await page.goto('/target-pebbling-conjecture/');
+  const panel = page.locator('#verification');
+  await expect(panel).toContainText('verification failed');
+  await expect(panel.locator('a')).toHaveAttribute('href', `https://github.com/${repo}/actions/runs/456`);
+  latest.status = 'in_progress';
+  latest.conclusion = null;
+  await page.reload();
+  await expect(panel).toContainText('verification in progress');
+  await expect(panel).not.toHaveAttribute('data-result', 'success');
+});
+
+test('Verification history remains accessible when no live result is available', async ({ page }) => {
+  const panel = page.locator('#verification');
+  for (const response of [{ status: 403 }, { json: { workflow_runs: [] } }]) {
+    await page.route(api, route => route.fulfill(response), { times: 1 });
+    await page.goto('/target-pebbling-conjecture/');
+    await expect(panel).toContainText('status unavailable');
+    await expect(panel.locator('a')).toBeHidden();
+    await expect(page.getByRole('link', { name: 'Verification history' })).toBeVisible();
+  }
+});
