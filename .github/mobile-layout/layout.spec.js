@@ -109,11 +109,15 @@ async function checkThemeMenu(page) {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 }
 
-async function checkGraph(page, layout, activate) {
+async function checkGraph(page, layout, activate, dialog) {
   await expect(page.locator('.explorer')).toHaveAttribute('data-layout', layout);
   await expect(page.locator('.explorer .graph')).toBeVisible();
   await checkLayout(page, layout + ' graph');
   await activate('#reuse-figure');
+  // The graph title is h1 on its own page and h2 inside the dialog.
+  await expect(page.getByRole('heading', {
+    name: 'Download current view', exact: true, level: dialog ? 3 : 2,
+  })).toBeVisible();
   await expect(page.locator('[data-export="html"]')).toBeVisible();
   if (layout === 'flat') await activate('button[data-layout="spiral"]');
   await activate('#camera-toggle');
@@ -178,7 +182,7 @@ for (const [device, width, height] of screens) {
           await activate('#view-graph');
           await expect(page.locator('dialog#graph-dialog')).toBeVisible();
         }
-        if (dialog || layout) await checkGraph(page, layout || 'flat', activate);
+        if (dialog || layout) await checkGraph(page, layout || 'flat', activate, dialog);
         if (path === '/') {
           await activate('#read-result');
           await expect(page).toHaveURL('/#details');
