@@ -1,19 +1,24 @@
 const $ = id => document.getElementById(id);
-// Explicit choices override system preferences and carry across pages and tabs.
-function preference(key, media, on, off, render) {
+// A temporary override follows this tab until it matches the system again.
+function preference(key, media, on, off, render, { temporary = false } = {}) {
   const system = window.matchMedia?.(media);
+  const storage = temporary ? 'sessionStorage' : 'localStorage';
   let choice;
   function apply() {
-    const manual = choice === on || choice === off;
-    render(manual ? choice === on : !!system?.matches, manual ? choice : 'system');
+    const automatic = system?.matches ? on : off;
+    if (temporary && choice === automatic) {
+      choice = null;
+      try { window[storage].removeItem(key); } catch {}
+    }
+    render((choice === on || choice === off ? choice : automatic) === on);
   }
   function restore() {
-    try { choice = localStorage.getItem(key); } catch {}
+    try { choice = window[storage].getItem(key); } catch {}
     apply();
   }
   restore();
   system?.addEventListener?.('change', apply);
-  window.addEventListener('storage', event => {
+  if (!temporary) window.addEventListener('storage', event => {
     if (event.key === key || event.key === null) restore();
   });
   window.addEventListener('pageshow', event => {
@@ -21,10 +26,7 @@ function preference(key, media, on, off, render) {
   });
   return value => {
     choice = value;
-    try {
-      if (value === 'system') localStorage.removeItem(key);
-      else localStorage.setItem(key, value);
-    } catch {}
+    try { window[storage].setItem(key, value); } catch {}
     apply();
   };
 }
@@ -32,19 +34,7 @@ function preference(key, media, on, off, render) {
 function initTheme() {
   const root = document.documentElement;
   const button = $('theme');
-  const menu = document.createElement('label');
-  menu.className = 'theme-options';
-  menu.title = 'Theme options';
-  menu.innerHTML = `
-    <svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
-    <select aria-label="Theme preference">
-      <option value="system">System</option>
-      <option value="light">Light</option>
-      <option value="dark">Dark</option>
-    </select>`;
-  const select = menu.querySelector('select');
-  const choose = preference('wl-theme', '(prefers-color-scheme: dark)', 'dark', 'light', (dark, choice) => {
-    select.value = choice;
+  const choose = preference('wl-theme', '(prefers-color-scheme: dark)', 'dark', 'light', dark => {
     const theme = dark ? 'dark' : 'light';
     if (root.dataset.theme !== theme) {
       root.classList.add('switching-theme');
@@ -55,10 +45,8 @@ function initTheme() {
     }
     button.title = dark ? 'Switch to light theme' : 'Switch to dark theme';
     button.setAttribute('aria-label', button.title);
-  });
-  select.addEventListener('change', () => choose(select.value));
+  }, { temporary: true });
   button.addEventListener('click', () => choose(root.dataset.theme === 'dark' ? 'light' : 'dark'));
-  button.after(menu);
   button.hidden = false;
 }
 

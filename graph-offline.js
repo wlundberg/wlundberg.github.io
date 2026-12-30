@@ -63,7 +63,6 @@ ${styles()}
   .viewer-heading { display:flex; align-items:center; justify-content:space-between; margin-bottom:.4rem }
   .viewer-heading h1 { font-size:clamp(1.65rem,3vw,2.1rem); letter-spacing:-.03em }
   .viewer-heading .theme-wrap { margin:0 }
-  .viewer-heading .theme-options { overflow:hidden }
   .viewer-credit { border-top:1px solid var(--hair); padding-top:1rem }
   .viewer-credit a { display:inline-block; padding-block:.25rem }
   .viewer-credit p { margin:0 }

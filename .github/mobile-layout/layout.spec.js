@@ -115,8 +115,7 @@ async function checkLayout(page, state) {
       }
     }
 
-    // Treat the visible theme label as the hit target for its native select.
-    const controls = 'a[href]:not(.skip), button, input, summary, .theme-options';
+    const controls = 'a[href]:not(.skip), button, input, summary';
     const name = el => el.id || el.getAttribute('aria-label') || el.title || el.innerText.trim().slice(0, 40);
     const visible = el => el.checkVisibility({ visibilityProperty: true });
     for (const el of root.querySelectorAll(controls)) {
@@ -124,13 +123,12 @@ async function checkLayout(page, state) {
       el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
       const boxes = Array.from(el.getClientRects());
       if (boxes.some(r => r.left < -1 || r.right > width + 1) ||
-          (!el.matches('.theme-options') && el.clientWidth && el.scrollWidth > el.clientWidth + 1)) {
+          (el.clientWidth && el.scrollWidth > el.clientWidth + 1)) {
         issues.push(name(el) + ' clipped or outside screen');
       }
       const r = boxes.sort((a, b) => b.width - a.width)[0];
       const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-      const target = el.matches('.theme-options') ? el.querySelector('select') : el;
-      if (!target.contains(hit)) issues.push(name(el) + ' blocked by ' + (hit?.tagName || 'viewport'));
+      if (!el.contains(hit)) issues.push(name(el) + ' blocked by ' + (hit?.tagName || 'viewport'));
     }
     // Even a partial overlap can leave the centers of both controls clickable.
     const rows = '.masthead, .graph-bar, .layout-switch, .choices, .rotation-tools, .actions, .paper-links, .lane-controls';
@@ -151,22 +149,29 @@ async function checkLayout(page, state) {
   expect(problems, state).toEqual([]);
 }
 
-async function checkThemeMenu(page) {
-  const menu = page.locator('.theme-options select');
-  // Simulate a wide native menu even when the runner's default font is narrow.
-  const width = await menu.evaluate(select => {
-    const before = select.style.minWidth;
-    try {
-      select.style.minWidth = '12rem';
-      return document.documentElement.scrollWidth;
-    } finally {
-      select.style.minWidth = before;
-    }
-  });
-  expect(width, 'Wide theme menu extends the page').toBeLessThanOrEqual(page.viewportSize().width);
-  await menu.selectOption('dark');
+async function switchToDark(page) {
+  const toggle = page.getByRole('button', { name: 'Switch to dark theme' });
+  await expect(page.locator('.theme-wrap select')).toHaveCount(0);
+  await toggle.click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('#theme')).toHaveAccessibleName('Switch to light theme');
 }
+
+test('The theme follows the browser again after switching back to its color scheme', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/');
+  const root = page.locator('html');
+  await expect(root).toHaveAttribute('data-theme', 'dark');
+  await page.locator('#theme').press('Enter');
+  await expect(root).toHaveAttribute('data-theme', 'light');
+  await page.goto('/research/');
+  await expect(root).toHaveAttribute('data-theme', 'light');
+  await switchToDark(page);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(root).toHaveAttribute('data-theme', 'light');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(root).toHaveAttribute('data-theme', 'dark');
+});
 
 async function checkGraph(page, layout, activate, dialog) {
   await expect(page.locator('.explorer')).toHaveAttribute('data-layout', layout);
@@ -199,7 +204,7 @@ for (const [device, width, height] of screens) {
       await checkCitation(page, archived, '1 December 2027');
       expect(archiveRequests).toEqual(['application/vnd.github.raw+json']);
       await checkLayout(page, 'archive, light');
-      await checkThemeMenu(page);
+      await switchToDark(page);
       await checkLayout(page, 'archive, dark');
     });
 
@@ -212,7 +217,7 @@ for (const [device, width, height] of screens) {
       await checkCitation(page, run, '28 December 2027');
       await expect(page.getByRole('link', { name: 'Verification history' })).toBeVisible();
       for (const theme of ['light', 'dark']) {
-        if (theme === 'dark') await checkThemeMenu(page);
+        if (theme === 'dark') await switchToDark(page);
         await checkLayout(page, 'previous pass, ' + theme);
         await expect(page.locator('#verification .passed')).toHaveCSS('color',
           theme === 'dark' ? 'rgb(92, 219, 155)' : 'rgb(24, 129, 84)');
@@ -241,12 +246,28 @@ for (const [device, width, height] of screens) {
           await checkCitation(page, run, '28 December 2027');
         }
         await checkLayout(page, 'light');
-        await checkThemeMenu(page);
+        await switchToDark(page);
         await checkLayout(page, 'dark');
 
+        if (path === '/' || path === '/research/') {
+          const title = page.locator('h3 .paper-title-link');
+          await expect(title).toHaveCSS('text-decoration-line', 'underline');
+          await expect(title.locator('.icon')).toBeVisible();
+          expect(await title.evaluate(link => link.pathname)).toBe(paper);
+          const gap = await title.evaluate(link => {
+            const lastWord = document.createRange();
+            lastWord.selectNodeContents(link.querySelector('span').firstChild);
+            return link.querySelector('.icon').getBoundingClientRect().left - lastWord.getBoundingClientRect().right;
+          });
+          expect(gap).toBeGreaterThanOrEqual(0);
+          expect(gap).toBeLessThan(16);
+        }
         if (path === '/') {
           await activate('#details summary');
           await expect(page.locator('#details .more')).toBeVisible();
+          const details = page.getByRole('link', { name: 'View paper details' });
+          await expect(details).toBeVisible();
+          expect(await details.evaluate(link => link.pathname)).toBe(paper);
           await checkLayout(page, 'expanded result');
         }
         if (path === '/research/') {
@@ -257,6 +278,12 @@ for (const [device, width, height] of screens) {
           expect(rows, 'Research link wrapping').toEqual(device === 'phone' ? [3, 2] : [5]);
         }
         if (path === '/target-pebbling-conjecture/') {
+          const note = page.locator('#author-note-heading');
+          await expect(note).toHaveCSS('font-style', 'normal');
+          const noteLeft = (await note.boundingBox()).x;
+          for (const version of await page.locator('.revision h3').all()) {
+            expect(Math.abs((await version.boundingBox()).x - noteLeft)).toBeLessThan(1);
+          }
           await expect(page.locator('#coverage')).toBeVisible();
           await activate('#coverage [data-lane="x"][data-step="1"]');
           await expect(page.locator('#x-index')).toHaveText('1');

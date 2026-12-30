@@ -53,7 +53,8 @@
 .paper-links .pdf-link:hover { background: color-mix(in srgb, var(--accent) 78%, var(--ink)) }
 .paper-links a:not(.pdf-link):hover, .paper-links button:hover { text-decoration: underline; text-underline-offset: .27em }
 .paper .hero-figure { width: 100%; max-width: 23rem }
-.paper .spread { grid-template-columns: 24% minmax(0, 1fr); align-items: start; padding: 2.55rem 0 2.7rem }
+.paper { --paper-gutter: 24% }
+.paper .spread { grid-template-columns: var(--paper-gutter) minmax(0, 1fr); align-items: start; padding: 2.55rem 0 2.7rem }
 .marginal h2 { font-size: 1.84rem; line-height: 1.24 }
 .marginal a { display: inline-flex; gap: .28rem; align-items: center; padding: .48rem 0; color: var(--accent); font-size: .835rem }
 .marginal .icon { width: .87rem; height: .87rem; stroke-width: 1.8 }
@@ -160,7 +161,7 @@
   .paper-intro { padding: .3rem 0 }
   .paper-links a, .paper-links button { font-size: .865rem }
   .paper-links .pdf-link { padding: 0 .72rem }
-  .paper .spread { grid-template-columns: 26% minmax(0,1fr) }
+  .paper { --paper-gutter: 26% }
   .marginal h2 { font-size: 1.6rem }
   .marginal a { font-size: .7375rem }
 }
@@ -176,6 +177,7 @@
   .paper-links .pdf-link { padding: 0 .7rem }
   .paper-links .icon { width: 1.04rem; height: 1.04rem }
   .paper .hero-figure { width: min(85%,19rem) }
+  .paper { --paper-gutter: 0% }
   .paper .spread { grid-template-columns: minmax(0,1fr); gap: .85rem; padding: 1.95rem 0 }
   .marginal { display:flex; flex-wrap:wrap; align-items:baseline; gap: .15rem 1rem; justify-content:space-between }
   .marginal h2 { font-size: 1.63rem }
@@ -243,8 +245,8 @@
 }
 
 footer.frame { padding-top: 1.65rem }
-#author-note { flex: 0 0 100%; margin-bottom: .6rem; font-size: 1rem; line-height: 1.5; text-wrap: balance }
-#author-note h2 { display: inline; margin-right: .23rem; font: italic 420 1.055rem/1.35 var(--serif); letter-spacing: -.01em; color: var(--text) }
+#author-note { flex: 0 0 100%; padding-inline-start: var(--paper-gutter); margin-bottom: .6rem; font-size: 1rem; line-height: 1.5; text-wrap: balance }
+#author-note h2 { display: inline; margin-right: .23rem; font: 450 1.055rem/1.35 var(--serif); letter-spacing: -.01em; color: var(--text) }
 #author-note h2::after { content: "." }
 #author-note p { display: inline; font-size: .875rem; line-height: 1.65; letter-spacing: -.006em; text-wrap: pretty }
 @media (max-width: 760px) {

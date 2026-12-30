@@ -231,7 +231,6 @@
 }
 .graph-bar a { display:inline-flex; align-items:center; gap:.5rem; min-height:2.75rem; font-size:.9rem; font-weight:490 }
 .graph-bar a:hover { color:var(--accent) }
-.graph-bar .theme-options { overflow:hidden }
 .graph-page #graph-dialog { margin:auto; min-width:0; max-height:none }
 .graph-page #graph-dialog .dialog-body { padding-top:1rem }
 .graph-page #graph-title {
