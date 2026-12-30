@@ -38,13 +38,13 @@
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     })();
   </script>
-  <link rel="stylesheet" href="../style.css?v=26" data-explorer-style>
+  <link rel="stylesheet" href="../style.css?v=28" data-explorer-style>
   <link rel="stylesheet" href="../graph-controls.css?v=9" data-explorer-style>
   <link rel="stylesheet" href="paper.css?v=16">
   <script defer src="../graph-offline.js?v=3"></script>
   <script defer src="../graph.js?v=4"></script>
   <script defer src="../site.js?v=19"></script>
-  <script defer src="../graph-views.js?v=13"></script>
+  <script defer src="../graph-views.js?v=14"></script>
   <script defer src="../graph-share.js?v=2"></script>
   <script defer src="../graph-pdf.js?v=1"></script>
   <script defer src="../graph-export.js?v=3"></script>
@@ -117,7 +117,7 @@
             <a href="../">William Lundberg</a>
             <span>Preprint · <a class="revision-link" href="#versions" aria-label="Version 2, see version history">Version 2</a> · <time datetime="2026-12-28">28 December 2026</time></span>
           </div>
-          <p class="lead">On the graph <i>J<sub>9</sub></i>, it is harder to deliver one pebble to each of two particular vertices than to deliver two pebbles to any single vertex.</p>
+          <p class="lead">On the 92-vertex graph <i>J<sub>9</sub></i> shown here, it takes more pebbles to guarantee one at each of <i>X</i>&nbsp;and&nbsp;<i>Y</i> simultaneously than to guarantee two at any single vertex.</p>
           <div class="paper-links">
             <a class="pdf-link" href="lundberg-target-pebbling-v2.pdf">
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2.5H6A1.5 1.5 0 0 0 4.5 4v16A1.5 1.5 0 0 0 6 21.5h12a1.5 1.5 0 0 0 1.5-1.5V8.5zM13.5 2.5v6h6M8.5 13h7m-7 4h5"/></svg>
@@ -272,7 +272,7 @@
                 <a href="../lundberg-2026.bib" download aria-label="Download BibTeX, version 2">BibTeX</a>
               </div>
             </div>
-            <p><a class="in-text" href="/target-pebbling-conjecture/lundberg-target-pebbling-v2.pdf#page=17&amp;view=Fit" data-figure-five>Figure 5</a> shows all 92 vertices and 493 edges of <i>J<sub>9</sub></i>. This revision clarifies the construction and the delivery argument. The results and numerical bounds are unchanged.</p>
+            <p>This revision clarifies the graph construction and the delivery argument. It also adds <a class="in-text keep-together" href="/target-pebbling-conjecture/lundberg-target-pebbling-v2.pdf#page=17&amp;view=Fit" data-figure-five>Figure 5</a>, which shows all 92 vertices and 493 edges of <i>J<sub>9</sub></i>. The results and numerical bounds are unchanged.</p>
           </li>
           <li>
             <div class="revision">
@@ -338,8 +338,14 @@
           </div>
           <div class="explanation" aria-live="polite">
             <div data-part="all">
-              <p>Layer&nbsp;0 contains the nine sources (open circles). <span id="layout-description">Layers&nbsp;1–9 follow clockwise, with nine vertices each.</span> Layer&nbsp;9 connects to the orange vertices <i>X</i>&nbsp;and&nbsp;<i>Y</i>.</p>
-              <p class="graph-note"><span id="crossing-note">Crossings add no vertices.</span> On any edge, long or short, a move takes two pebbles from one end and puts one at the other.</p>
+              <div id="flat-overview">
+                <p>Each numbered arm represents a layer of nine pairwise adjacent vertices. Layer&nbsp;0 contains the nine sources, shown as open circles. <span class="keep-together">Layers 1–9</span> follow clockwise. The two orange vertices at the center, <i>X</i>&nbsp;and&nbsp;<i>Y</i>, form layer&nbsp;10 and are the targets.</p>
+                <p class="graph-note">Only marked points are vertices. Edge crossings do not create additional vertices. A pebbling move removes two pebbles from one vertex and places one on an adjacent vertex.</p>
+              </div>
+              <div id="space-overview" hidden>
+                <p>Layer&nbsp;0 contains the nine sources (open circles). <span id="layout-description"></span> Layer&nbsp;9 connects to the orange vertices <i>X</i>&nbsp;and&nbsp;<i>Y</i>.</p>
+                <p class="graph-note">In both 3D views, edges meet only at shared vertices. Apparent crossings depend on the viewing angle. On any edge, long or short, a move takes two pebbles from one end and puts one at the other.</p>
+              </div>
             </div>
             <p data-part="sources" hidden>The nine open circles mark the sources in layer&nbsp;0. Each starts with 240 pebbles, giving 2,160 in total. Every other vertex starts empty.</p>
             <div data-part="layers" hidden>

@@ -130,6 +130,7 @@ h1,h2,h3 { font-family: var(--serif); font-weight: 450; text-wrap: balance }
   text-decoration-color: color-mix(in srgb, currentColor 32%, transparent);
   text-decoration-thickness: 1px; text-underline-offset: .24em;
 }
+.keep-together { white-space: nowrap }
 body a:hover, .actions button:hover { text-decoration-color: currentColor }
 .hero-figure { width: min(98%,20.7rem); justify-self: center; text-align: center; position: relative }
 .figure-fallback { display:block; font-size:.9rem; color:var(--accent); text-decoration:underline; text-underline-offset:.2em }
