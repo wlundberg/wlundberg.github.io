@@ -198,7 +198,9 @@ function initHighlights(explorer) {
     explorer.classList.remove('scrubbing');
     explorer.dataset.mode = mode;
     for (const button of modes) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
-    for (const p of explorer.querySelectorAll('[data-part]')) p.hidden = p.dataset.part !== mode;
+    for (const panel of explorer.querySelectorAll('[data-part]')) {
+      panel.toggleAttribute('inert', panel.dataset.part !== mode);
+    }
   }
   for (const button of modes) button.addEventListener('click', () => highlight(button.dataset.mode));
   return ({layer, track, mode = 'all'} = {}) => {

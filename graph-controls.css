@@ -76,6 +76,20 @@
 .explorer.scrubbing :is(.edge,.vertex) { transition:none }
 .layer-select { display:block; --mark:var(--accent) }
 [data-part="lanes"] .layer-select { --mark:var(--lane) }
+/* Stack the tabs in one cell. The tallest one sets the height at the current
+   width and font size, keeping the heading, controls and links stationary. */
+.explanation, .explanation [data-part="all"] {
+  display:grid; grid-template-columns:minmax(0,1fr); align-items:start;
+}
+.explanation [data-part], [data-overview] { grid-area:1/1 }
+.explanation [data-part][inert], [data-overview] { visibility:hidden }
+/* Size the two overview rows separately. Inherit the tab's visibility so
+   even the selected layout is hidden when another tab is active. */
+[data-overview].graph-note { grid-row:2 }
+.explorer[data-layout="flat"] [data-overview~="flat"],
+.explorer[data-layout="spiral"] [data-overview~="spiral"],
+.explorer[data-layout="rings"] [data-overview~="rings"] { visibility:inherit }
+
 #track-description { display:grid }
 #track-description span { grid-area:1/1 }
 #track-description span:not(.current) { visibility:hidden }
