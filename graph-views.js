@@ -7,6 +7,7 @@ function initGraphViews(explorer, saved, onMove) {
   const switcher = explorer.querySelector('.layout-switch');
   const buttons = switcher.querySelectorAll('button');
   const description = document.getElementById('layout-description');
+  const sequence = document.getElementById('layout-sequence');
   const flatOverview = document.getElementById('flat-overview');
   const spaceOverview = document.getElementById('space-overview');
   const flatLabel = svg.getAttribute('aria-label');
@@ -75,11 +76,13 @@ function initGraphViews(explorer, saved, onMove) {
     flat: {points: flat, angles: [0, 0, 0]},
     spiral: {
       points: spiral, angles: [-2.4276, 1.094, -.5], eye: 4500,
-      text: 'Layers 0–9 each form a spiral arm of nine vertices.'
+      text: 'Each spiral arm represents a layer of nine pairwise adjacent vertices.',
+      sequence: 'the spiral'
     },
     rings: {
       points: rings, angles: [.17, 1.118, -.92], eye: 3300,
-      text: 'Layers 0–9 each appear as a ring of nine vertices.'
+      text: 'Each ring represents a layer of nine pairwise adjacent vertices.',
+      sequence: 'the stack of rings'
     }
   };
   let layout = 'flat', angles = layouts.flat.angles.slice();
@@ -280,7 +283,10 @@ function initGraphViews(explorer, saved, onMove) {
     angles = orientation.slice();
     explorer.dataset.layout = next;
     for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.layout === next));
-    if (next !== 'flat') description.textContent = layouts[next].text;
+    if (next !== 'flat') {
+      description.textContent = layouts[next].text;
+      sequence.textContent = layouts[next].sequence;
+    }
     flatOverview.hidden = next !== 'flat';
     spaceOverview.hidden = next === 'flat';
     if (next === 'flat') {
