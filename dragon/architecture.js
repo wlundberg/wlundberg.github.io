@@ -1,4 +1,6 @@
 import * as T from './three.module.min.js';
+import { texture } from './art.js';
+const worn = texture('granite', true);
 
 // One indexed, vertex-painted mesh per architectural landmark.
 // The eaves, hip ridges and fascia all follow the same curved roof profile.
@@ -320,7 +322,20 @@ export function architecture(kind) {
   geom.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
   geom.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
   geom.computeVertexNormals();
-  const mesh = new T.Mesh(geom, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }));
+  const uv = [];
+  for (let i = 0; i < pos.length; i += 3)
+    uv.push(pos[i] * 0.32 + pos[i + 2] * 0.27, pos[i + 1] * 0.27 - pos[i + 2] * 0.33);
+  geom.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+  const mesh = new T.Mesh(
+    geom,
+    new T.MeshStandardMaterial({
+      normalMap: worn,
+      normalScale: new T.Vector2(0.24, 0.24),
+      roughness: 0.72,
+      vertexColors: true,
+      side: T.DoubleSide,
+    }),
+  );
   mesh.name = kind;
   mesh.castShadow = mesh.receiveShadow = true;
   return mesh;

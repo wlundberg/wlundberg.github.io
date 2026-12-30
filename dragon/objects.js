@@ -1,7 +1,8 @@
+import { sunring, texture, eagle, plume, bronze } from './art.js';
 import * as T from './three.module.min.js';
 import { axis, level, seed, width, deck, bridges, L, tau, clamp, smooth, height, hazardX } from './pass.js';
 import { garden } from './garden.js';
-import { blocks } from './stone.js';
+
 const { sin, cos, abs, min, max } = Math;
 const tex = document.createElement('canvas');
 tex.width = tex.height = 96;
@@ -45,11 +46,17 @@ function model(parent, shape, color, x, y, z, unlit = false) {
 }
 function idol() {
   const loop = new T.Group();
-  const a = model(loop, new T.TorusGeometry(0.322, 0.068, 7, 26), '#ffb81d', 0, 0, 0);
-  a.material.emissive.set('#ae5010');
-  model(loop, new T.TorusGeometry(0.273, 0.019, 6, 24), '#fffa8a', 0, 0, 0, true);
-  const gem = model(loop, new T.OctahedronGeometry(0.198), '#fff7a1', 0, 0, 0, true);
-  gem.scale.set(0.73, 1.34, 0.73);
+  const seal = new T.Mesh(
+    sunring,
+    new T.MeshStandardMaterial({
+      vertexColors: true,
+      metalness: 0.18,
+      roughness: 0.25,
+      emissive: '#ff8b12',
+      emissiveIntensity: 0.47,
+    }),
+  );
+  loop.add(seal);
   const light = new T.Sprite(
     new T.SpriteMaterial({
       map: halo,
@@ -64,25 +71,19 @@ function idol() {
   loop.add(light);
   return loop;
 }
+const bark = texture('granite');
 function log(span) {
   const root = new T.Group();
-  const parts = [];
-  const beam = model(root, new T.CylinderGeometry(0.37, 0.45, span * 2, 11), '#703522', 0, 0.49, 0);
+  const beam = model(root, new T.CylinderGeometry(0.37, 0.45, span * 2, 22), '#703522', 0, 0.49, 0);
+  beam.material.map = bark;
+  beam.material.color.set('#ee8d45');
   beam.rotation.z = Math.PI / 2;
   for (const d of [-1, 1]) {
     const x = d * (span - 0.28);
-    parts.push([x, 0.56, 0, 0.24, 1.23, 0.25, '#4e231b'], [x, 1.17, 0, 0.29, 0.12, 0.32, '#d7a260']);
-    for (let i = 0; i < 3; i++) {
-      const band = model(
-        root,
-        new T.CylinderGeometry(0.469, 0.469, i === 1 ? 0.37 : 0.062, 11),
-        i === 1 ? '#cc3316' : '#ffb138',
-        x - d * (0.28 + i * 0.19),
-        0.5,
-        0,
-      );
-      band.rotation.z = Math.PI / 2;
-    }
+    const brass = new T.Mesh(bronze, metal);
+    brass.position.set(x, 0.49, 0);
+    brass.castShadow = true;
+    root.add(brass);
   }
   for (let x = 0; x < span - 0.76; x += 2.6) {
     const arrow = (u) => {
@@ -102,37 +103,24 @@ function log(span) {
     arrow(x);
     if (x > 0) arrow(-x);
   }
-  blocks(parts, root);
+
   return root;
 }
+const metal = new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.22, roughness: 0.27 });
+const plumage = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 });
 function bird() {
-  const root = new T.Group(),
+  const root = new T.Mesh(eagle, plumage),
     wings = [];
-  const egg = new T.SphereGeometry(1, 12, 8);
-  model(root, egg, '#6a241f', 0, 0, 0).scale.set(0.31, 0.28, 0.66);
-  model(root, egg, '#fff4cc', 0, 0.15, 0.4).scale.setScalar(0.255);
-  model(root, new T.ConeGeometry(0.115, 0.36, 9), '#ff9b0a', 0, 0.11, 0.68).rotation.x = 1.96;
-  for (const side of [-1, 1]) {
-    model(root, egg, '#161126', side * 0.12, 0.21, 0.6).scale.setScalar(0.045);
-    const pivot = new T.Group();
-    wings.push(pivot);
-    root.add(pivot);
-    for (let i = 0; i < 6; i++) {
-      const m = model(
-        pivot,
-        egg,
-        i === 0 ? '#ce5726' : i < 4 ? '#76332b' : '#302334',
-        side * (1 - i * 0.09),
-        0.08,
-        0.24 - i * 0.17,
-      );
-      m.scale.set(1.04 - i * 0.08, 0.079, 0.19);
-      m.rotation.y = side * (0.35 + i * 0.048);
-    }
+  root.castShadow = true;
+  for (const d of [-1, 1]) {
+    const wing = new T.Mesh(plume, plumage);
+    wing.scale.x = d;
+    wing.castShadow = true;
+    root.add(wing);
+    wings.push(wing);
   }
   return { root, wings };
 }
-
 export function objects(scene) {
   const pools = {},
     counts = {},
@@ -149,7 +137,11 @@ export function objects(scene) {
     return pool[n - 1];
   }
   const rockmat = new T.MeshStandardMaterial({ color: '#695457', roughness: 1, flatShading: true });
-  const rollGeo = new T.DodecahedronGeometry(1, 1);
+  const rollGeo = new T.DodecahedronGeometry(1, 2);
+  rockmat.color.set('#d6d6ef');
+  rockmat.map = texture('granite');
+  rockmat.normalMap = texture('granite', true);
+  rockmat.flatShading = false;
   return (ride, t) => {
     for (const key in pools) counts[key] = 0;
     for (const a of ride.items) {

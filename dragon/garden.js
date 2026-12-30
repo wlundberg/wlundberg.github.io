@@ -9,72 +9,304 @@ function random(seed) {
   return () => ((x = (Math.imul(x, 1664525) + 1013904223) | 0) >>> 0) / 4294967296;
 }
 
+import { texture } from './art.js';
 const stone = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
+const granite = new T.MeshStandardMaterial({
+  vertexColors: true,
+  side: T.DoubleSide,
+  map: texture('granite'),
+  normalMap: texture('granite', true),
+  roughness: 0.89,
+  normalScale: new T.Vector2(0.56, 0.56),
+});
+granite.color.setRGB(3.2, 3.65, 4.27);
 const lamp = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide });
-const foliage = new Map();
-
-// Tiny leaves and needles painted back to front into one shared cutout per species.
-// The underside stays cool. Gold tips face the sky on the last passes.
-function canopy(pine) {
-  if (foliage.has(pine)) return foliage.get(pine);
-  if (typeof document === 'undefined') return stone;
-  const rand = random(pine ? 211 : 317);
-  const surface = document.createElement('canvas');
-  surface.width = 512;
-  surface.height = 256;
-  const c = surface.getContext('2d');
-  const tones = pine
-    ? ['#10373a', '#13433f', '#175348', '#1f604c', '#257455', '#448c58', '#70a65a', '#98bb5c']
-    : ['#751632', '#a11e2a', '#bc2223', '#d72c19', '#f8491c', '#ff6522', '#ff8a2c', '#ffb538'];
-  const leaf = new Path2D(
-    pine
-      ? 'M-14 3L-2 0L-18 -6L-1 -2L-15 -13L-2 -4L-6 -16L1 -3L8 -14L4 -2L18 -10L6 0L19 -2L4 4Z'
-      : 'M0 5L-9 4L-5 1L-14 -5L-6 -4L-9 -12L-2 -6L1 -17L4 -6L10 -10L8 -2L15 -4L7 3L10 4Z',
-  );
-  function cluster(x, y, r, level) {
-    c.fillStyle = tones[Math.min(7, level)];
+// A tile contains a real branching pattern. Holes between leaf clusters
+// survive mipmapping, so the sky and sunlight can pass through every crown.
+const shared = new Map();
+const mapleBlade =
+  'M0 2 -5 5 -4 3 -12 4 -8 0 -11 0 -6 -3 -12 -6 -8 -6 -17 -14 -7 -12 -8 -15 -3 -9 -5 -20 -3 -18 0 -29 3 -18 5 -21 3 -9 9 -15 7 -12 17 -14 9 -7 12 -7 6 -3 12 -1 9 0 13 3 5 3 6 6Z';
+function twigTexture(ctx, pine, tile, rng) {
+  const varied = (range) => range * (rng() * 2 - 1);
+  const blade = new Path2D(mapleBlade);
+  const colors = pine
+    ? ['#102e2a', '#153f36', '#165140', '#216246', '#397349', '#588648', '#799c54', '#96af62', '#cbd780']
+    : [
+        ['#650f1b', '#8b101b', '#b61516', '#d72b14', '#ed3715', '#ff4e19', '#ff7a21', '#ff983c', '#ffc75e'],
+        ['#812019', '#a52612', '#bf3912', '#d5430c', '#eb5f10', '#fe8114', '#ff9e1b', '#ffb937', '#ffdf7b'],
+        ['#660d26', '#881426', '#a80f23', '#c41d1e', '#ec2d18', '#fb4921', '#ff612b', '#ff8a45', '#ffb355'],
+        ['#8c1818', '#a41516', '#c62511', '#ed3a09', '#fa520f', '#fd6717', '#ff8420', '#ffae45', '#ffdb62'],
+      ][tile];
+  const tone = (x) => colors[Math.max(0, Math.min(8, Math.floor(x)))];
+  function line(a, b, width, col) {
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.strokeStyle = col;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+  function leaf(p, a, size, level) {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(a);
+    if (pine) {
+      // A tuft of needles around each bud. Dark bases and backlit tips.
+      for (let j = 0; j < 2; j++) {
+        ctx.fillStyle = tone(level + j * 1.35);
+        ctx.beginPath();
+        for (let i = 0; i < 11; i++) {
+          const d = varied(1.34),
+            r = (22 + varied(13)) * size,
+            x = sin(d) * r,
+            y = -cos(d) * r;
+          ctx.moveTo(-2, 1);
+          ctx.lineTo(x * 0.48 - 1, y * 0.58);
+          ctx.lineTo(x, y);
+          ctx.lineTo(x * 0.5 + 2, y * 0.45);
+          ctx.lineTo(1, 1);
+        }
+        ctx.fill();
+      }
+    } else {
+      ctx.scale(size * (0.74 + varied(0.27)), size);
+      ctx.fillStyle = tone(level);
+      ctx.fill(blade);
+      ctx.fillStyle = tone(level + 1.24);
+      ctx.beginPath();
+      ctx.moveTo(0, 2);
+      ctx.lineTo(0, -29);
+      ctx.lineTo(3, -18);
+      ctx.lineTo(5, -21);
+      ctx.lineTo(3, -9);
+      ctx.lineTo(9, -15);
+      ctx.lineTo(4, -3);
+      ctx.lineTo(10, 0);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  function advance(p, theta, r) {
+    return { x: p.x + sin(theta) * r, y: p.y - cos(theta) * r };
+  }
+  const tips = [];
+  function cluster(root, a, len, depth, lum) {
+    const kink = varied(0.3),
+      joint = advance(root, a, len * 0.48),
+      head = advance(joint, a + kink, len * 0.52);
+    const w = depth === 2 ? 5 : depth === 1 ? 2.75 : 1.55;
+    line(root, joint, w, '#4e2a23');
+    line(joint, head, w * 0.66, '#78442d');
+    if (depth) {
+      const offset = depth === 2 ? 0.76 : 0.85;
+      for (const side of [-1, 1]) {
+        cluster(
+          joint,
+          a + side * offset + varied(0.17),
+          len * (0.58 + varied(0.1)),
+          depth - 1,
+          lum + varied(0.7),
+        );
+      }
+      cluster(head, a + kink + varied(0.15), len * 0.51, depth - 1, lum + 0.62);
+    } else {
+      tips.push({ joint, head, a: a + kink, lum });
+    }
+  }
+  const base = { x: 256, y: 496 };
+  const elbow = { x: 256 + varied(30), y: 393 };
+  line(base, elbow, 7, '#4a2922');
+  for (const s of [-1, 1]) {
+    cluster(advance(base, 0, 58), s * (1.14 + varied(0.09)), 105 + varied(9), 2, 0.7 + varied(1));
+    cluster(elbow, s * (0.75 + varied(0.07)), 137 + varied(12), 2, 1.3 + varied(0.76));
+  }
+  cluster(elbow, varied(0.11), 165 + varied(12), 2, 2.1);
+  tips.sort((a, b) => a.lum - b.lum);
+  for (const { joint, head, a, lum } of tips) {
+    const level = lum + 1.1 * (1 - head.y / 512);
+    for (let i = 0; i < 9; i++) {
+      const direction = a + varied(pine ? 1.13 : 2.9);
+      const pivot = i < 3 ? joint : head;
+      const p = advance(pivot, direction, 3 + rng() * 20);
+      line(pivot, p, 1, pine ? '#453326' : '#8c3717');
+      leaf(p, direction, (pine ? 1.23 : 1.14) + varied(0.39), level + varied(1.2) + i * 0.28);
+    }
+  }
+}
+function meadowTexture(c, tile, rng) {
+  const wind = 75 + rng() * 130;
+  for (let i = 0; i < 110; i++) {
+    const k = i / 110;
+    const a = 256 + (rng() - 0.5) * 313;
+    const y = 520;
+    const bend = (a - 256) * 0.74 + (rng() - 0.5) * 98 + wind * 0.26;
+    const len = 132 + (1 - k * 0.35) * rng() * 328;
+    const tip = a + bend;
+    const w = 3 + rng() * 5;
+    const light = rng();
+    const grad = c.createLinearGradient(0, y, 0, y - len);
+    grad.addColorStop(0, '#485927');
+    grad.addColorStop(0.47, light < 0.46 ? '#4e822b' : '#799930');
+    grad.addColorStop(0.87, light < 0.46 ? '#9ca940' : '#c3c749');
+    grad.addColorStop(1, light < 0.46 ? '#c3c54d' : '#f1cb56');
+    c.fillStyle = grad;
     c.beginPath();
-    c.ellipse(x, y, r, r * 0.49, 0, 0, TAU);
+    c.moveTo(a - w, y);
+    c.quadraticCurveTo(a + bend * 0.16 - w, y - len * 0.79, tip, y - len);
+    c.quadraticCurveTo(a + bend * 0.21 + w, y - len * 0.75, a + w, y);
     c.fill();
-    for (let i = 0; i < 24; i++) {
-      const angle = TAU * rand(),
-        spread = r * (0.58 + rand() * 0.65);
-      const u = x + cos(angle) * spread,
-        q = y + sin(angle) * spread * 0.49;
+  }
+  if (tile === 0) return;
+  for (let j = 0; j < 5; j++) {
+    const x = 150 + j * 48 + (rng() - 0.5) * 31,
+      y = 75 + rng() * 159;
+    c.strokeStyle = '#718131';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(x - 72, 511);
+    c.quadraticCurveTo(x - 38, y + 34, x, y);
+    c.stroke();
+    if (tile === 1 || tile === 2) {
       c.save();
-      c.translate(u, q);
-      c.rotate((rand() - 0.5) * (pine ? 1.1 : TAU));
-      const size = 0.28 + rand() * 0.63;
-      c.scale(size, size);
-      c.fillStyle =
-        tones[Math.min(7, Math.max(0, level + (q < y && rand() > 0.44 ? 1 : 0) - (rand() < 0.13 ? 1 : 0)))];
-      c.fill(leaf);
+      c.translate(x, y);
+      c.rotate(0.74 + rng() * 0.52);
+      for (let i = 0; i < 30; i++) {
+        c.fillStyle = i % 3 ? '#edc861' : '#fff0c8';
+        const w = (i % 2 ? 1 : -1) * 8;
+        c.beginPath();
+        c.ellipse(w, -i * 2.7, 3, 13, w * 0.056, 0, TAU);
+        c.fill();
+      }
+      c.restore();
+    } else {
+      c.save();
+      c.translate(x, y);
+      c.scale(1, 0.52 + rng() * 0.36);
+      c.rotate(rng() * PI);
+      c.fillStyle = j % 3 ? '#fff5cd' : '#ffc429';
+      for (let i = 0; i < 7; i++) {
+        c.rotate(TAU / 7);
+        c.beginPath();
+        c.ellipse(0, -13, 6, 13, 0, 0, TAU);
+        c.fill();
+      }
+      c.fillStyle = '#ff9019';
+      c.beginPath();
+      c.arc(0, 0, 7, 0, TAU);
+      c.fill();
       c.restore();
     }
   }
-  for (let layer = 0; layer < 7; layer++) {
-    const offset = layer / 6;
-    for (let j = 0; j < 72; j++) {
-      const s = rand() * 2 - 1;
-      const x = 256 + 269 * s;
-      const y = 189 - 180 * offset + 24 * (rand() - 0.5) - 9 * cos(9 * s + offset * 2);
-      cluster(x, y, 16 + rand() * (26 - 13 * offset), layer > 0.5 ? layer - (rand() < 0.34 ? 1 : 0) : 0);
-    }
+}
+function canopy(kind) {
+  if (shared.has(kind)) return shared.get(kind);
+  if (typeof document === 'undefined') return stone;
+  const pine = kind === 'pine',
+    grass = kind === 'grass';
+  const rng = random(pine ? 218 : 317);
+  const surface = document.createElement('canvas');
+  surface.width = surface.height = 1024;
+  const c = surface.getContext('2d');
+  for (let i = 0; i < 4; i++) {
+    c.save();
+    c.translate((i % 2) * 512, (i >> 1) * 512);
+    c.translate(256, 256);
+    c.scale(0.98, 0.98);
+    c.translate(-256, -256);
+    c.beginPath();
+    c.rect(4, 4, 504, 504);
+    c.clip();
+    if (grass) meadowTexture(c, i, rng);
+    else twigTexture(c, pine, i, rng);
+    c.restore();
   }
   const map = new T.CanvasTexture(surface);
+  map.anisotropy = 4;
   map.colorSpace = T.SRGBColorSpace;
-  map.wrapS = T.RepeatWrapping;
-  const m = new T.MeshLambertMaterial({
+  const mat = new T.MeshLambertMaterial({
     map,
     vertexColors: true,
     side: T.DoubleSide,
-    alphaTest: 0.47,
-    emissive: pine ? 0x081b16 : 0x330900,
+    alphaTest: grass ? 0.36 : 0.39,
+    emissiveMap: map,
+    emissive: pine ? 0x516353 : grass ? 0x574e44 : 0x813721,
   });
-  foliage.set(pine, m);
+  // Different groves ripen at different times. Key the pigment off the
+  // instance origin so it stays stable as the camera moves and loops.
+  mat.defines = { [kind.toUpperCase() + '_CROWN']: 1 };
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <color_vertex>',
+      `
+     #include <color_vertex>
+     #ifdef USE_INSTANCING
+       float age=fract(dot(instanceMatrix[3].xz, vec2(.799493, .467087)));
+       #ifdef MAPLE_CROWN
+         vColor.g*=mix(.53,2.77,age*age);
+       #elif defined(PINE_CROWN)
+         vColor.rgb*=mix(vec3(.44,.67,.91),vec3(1.05,1.05,.95),age);
+       #else
+         vColor.rgb*=mix(vec3(.62,.85,.86),vec3(1.10,1.05,.95),age);
+       #endif
+     #endif
+   `,
+    );
+    // At grazing angles a whole spray can collapse into a pixel-wide needle.
+    // Thin the coverage smoothly using the true face normal, independent of
+    // our interpolated lighting normals and object/instance scale.
+    if (!grass)
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <alphatest_fragment>',
+        `
+     vec3 faceN=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));
+     float incidence=abs(dot(faceN,normalize(vViewPosition)));
+     diffuseColor.a*=smoothstep(.078,.39,incidence);
+     #include <alphatest_fragment>
+   `,
+      );
+  };
+  shared.set(kind, mat);
+  return mat;
+}
+// Fine vertical fissures, peeling patches and pale streaks follow the branches.
+function barkMaterial() {
+  if (shared.has('bark')) return shared.get('bark');
+  if (typeof document === 'undefined') return stone;
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 512;
+  const c = canvas.getContext('2d'),
+    rng = random(73289);
+  c.fillStyle = '#ada29a';
+  c.fillRect(0, 0, 256, 512);
+  for (let i = 0; i < 2250; i++) {
+    const x = rng() * 256,
+      y = rng() * 512,
+      length = (i < 410 ? 105 : 45) * rng() + 6,
+      w = rng() * (i < 410 ? 6.6 : 1.9);
+    const bend = (rng() - 0.5) * 8;
+    c.fillStyle = ['#251a20aa', '#968574aa', '#d9c8abab', '#f5e8bc83', '#271b1aaa', '#ffffff55'][
+      Math.floor(rng() * 6)
+    ];
+    for (const off of [0, y + length > 512 ? -512 : 0]) {
+      c.beginPath();
+      c.moveTo(x, y + off);
+      c.lineTo(x + w + bend, y + length * 0.33 + off);
+      c.lineTo(x + 0.5 * w - bend, y + length * 0.72 + off);
+      c.lineTo(x + 0.6 * w, y + length + off);
+      c.lineTo(x - w - bend, y + length * 0.58 + off);
+      c.closePath();
+      c.fill();
+      if (y + length < 512) break;
+    }
+  }
+  const map = new T.CanvasTexture(canvas);
+  map.colorSpace = T.SRGBColorSpace;
+  map.wrapS = map.wrapT = T.RepeatWrapping;
+  const m = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide, map });
+  shared.set('bark', m);
   return m;
 }
-
 // No mesh per twig. Each prop contributes one opaque draw and optionally one
 // foliage or light draw. All coordinates are local, ready for instancing.
 function batch() {
@@ -121,10 +353,24 @@ export function garden(kind, seed = 1) {
   root.name = kind;
   const pine = kind === 'pine';
   const sides = (count, fn) => Array.from({ length: count }, (_, i) => fn((i * TAU) / count, i));
-  const bark = ['#513832', '#5b3e31', '#382939', '#80513b', '#503637', '#643e30', '#342836', '#654438'];
   function branch(points, radii, n = 6) {
-    let last, axis;
-    const shift = Math.floor(rand() * bark.length);
+    let axis,
+      last,
+      dist = 0;
+    if (points.length >= 3) {
+      // Two cut points per turn round off the knots while preserving the joints.
+      const curved = [points[0]],
+        widths = [radii[0]];
+      for (let j = 1; j < points.length - 1; j++) {
+        for (const k of [j - 1, j + 1]) {
+          curved.push(points[j].clone().lerp(points[k], 0.17));
+          widths.push(radii[j] * 0.83 + radii[k] * 0.17);
+        }
+      }
+      points = curved.concat(points[points.length - 1]);
+      radii = widths.concat(radii[radii.length - 1]);
+    }
+    const pattern = Array.from({ length: n }, () => [0.87 + rand() * 0.24, 0.73 + rand() * 0.43]);
     for (let j = 0; j < points.length; j++) {
       const p = points[j],
         r = radii[j];
@@ -133,68 +379,99 @@ export function garden(kind, seed = 1) {
         .sub(points[Math.max(0, j - 1)])
         .normalize();
       if (!axis) axis = Math.abs(tangent.z) < 0.83 ? v(0, 0, 1) : v(1, 0, 0);
+      if (j) dist += points[j - 1].distanceTo(p);
       const b = tangent.clone().cross(axis).normalize();
       axis = b.clone().cross(tangent).normalize();
-      const ring = sides(n, (a, k) => {
-        const q = p
+      const ring = Array.from({ length: n + 1 }, (_, k) => {
+        const angle = (TAU * k) / n;
+        const [swelling, luminosity] = pattern[k % n];
+        const position = p
           .clone()
-          .addScaledVector(axis, r * cos(a))
-          .addScaledVector(b, r * sin(a));
-        const luminosity = j === 0 ? 0.73 : 0.97 + 0.12 * noise();
-        return trunk.vertex(q, color(bark[(k + shift) % bark.length], luminosity));
-      });
-      if (last) trunk.bridge(last, ring);
-      last = ring;
-    }
-  }
-  function spray(center, rx, ry, rz, angle, level) {
-    // Bent concentric shelves close to the branch tips. Texture repeats
-    // along each irregular shell. A thin skirt lets light through at the edge.
-    const tilt = noise() * 0.16;
-    const shift = rand();
-    const n = 8;
-    const radial = sides(n, (a) => [
-      cos(a + angle) * (0.94 + noise() * 0.17),
-      sin(a + angle) * (0.96 + noise() * 0.15),
-      noise() * 0.19,
-    ]);
-    let last;
-    const low = extra.vertex(
-      center.clone().add(v(0, -0.39 * ry, 0)),
-      color(0xffffff, level * 0.48),
-      shift + 1,
-      0.32,
-    );
-    for (const [scale, y, uv, light] of [
-      [0.8, -0.7, 0.015, 0.61],
-      [1, -0.22, 0.31, 0.89],
-      [0.78, 0.41, 0.69, 1],
-      [0.36, 0.71, 0.83, 1.13],
-    ]) {
-      const row = Array.from({ length: n + 1 }, (_, i) => {
-        const [x, z, r] = radial[i % n];
-        return extra.vertex(
-          center.clone().add(v(rx * x * scale, ry * (y + r) + x * tilt, rz * z * scale)),
-          color(0xffffff, light * level),
-          shift + (i * 2) / n,
-          uv,
-        );
+          .addScaledVector(axis, r * swelling * cos(angle))
+          .addScaledVector(b, r * swelling * sin(angle));
+        const tint = p.y < 0.14 ? 0x514f32 : p.y < 0.95 ? 0x816956 : pine ? 0x80675a : 0x80635c;
+        return trunk.vertex(position, color(tint, luminosity * (0.9 + noise() * 0.1)), k / n, dist * 0.63);
       });
       if (last)
         for (let k = 0; k < n; k++) {
-          extra.tri(last[k], row[k], row[k + 1]);
-          extra.tri(last[k], row[k + 1], last[k + 1]);
+          trunk.tri(last[k], ring[k + 1], ring[k]);
+          trunk.tri(last[k], last[k + 1], ring[k + 1]);
         }
-      else for (let k = 0; k < n; k++) extra.tri(row[k + 1], low, row[k]);
-      last = row;
+      last = ring;
     }
-    const peak = extra.vertex(
-      center.clone().add(v(0, 0.84 * ry, 0)),
-      color(0xffffff, level * 1.14),
-      shift + 1,
-      0.91,
-    );
-    for (let k = 0; k < n; k++) extra.tri(last[k], peak, last[k + 1]);
+  }
+  // Twigs radiate out of the parent wood. A bent surface gives each spray
+  // a lit rim, a shaded centre and different silhouettes from either side.
+  function card(base, axis, side, bend, tile, tint, topTint, mirror, herb = false) {
+    if (!herb) {
+      const vert = (s, t) => {
+        const root = base
+          .clone()
+          .addScaledVector(axis, t)
+          .addScaledVector(bend, 4 * t * (1 - t));
+        const b = tint.clone().lerp(topTint, t);
+        const uvX = ((tile % 2) + (s * mirror * 0.49 + 0.5)) / 2;
+        const uvY = (1 - (tile >> 1) + t * 0.98 + 0.01) / 2;
+        return extra.vertex(root.addScaledVector(side, s), b, uvX, uvY);
+      };
+      const a = vert(-1, 0),
+        b = vert(1, 0),
+        c = vert(1, 1),
+        d = vert(-1, 1),
+        e = vert(0, 0.5);
+      extra.tri(a, b, e);
+      extra.tri(b, c, e);
+      extra.tri(c, d, e);
+      extra.tri(d, a, e);
+      return;
+    }
+    let last;
+    for (const t of [0, 0.5, 1]) {
+      const root = base
+        .clone()
+        .addScaledVector(axis, t)
+        .addScaledVector(bend, 4 * t * (1 - t));
+      const b = tint.clone().lerp(topTint, t);
+      const points = [-1, 1].map((s) => {
+        const uvX = ((tile % 2) + (s * mirror * 0.49 + 0.5)) / 2;
+        const uvY = (1 - (tile >> 1) + t * 0.98 + 0.01) / 2;
+        return extra.vertex(root.clone().addScaledVector(side, s * (0.81 + t * 0.19)), b, uvX, uvY);
+      });
+      if (last) {
+        extra.tri(last[0], last[1], points[0]);
+        extra.tri(last[1], points[1], points[0]);
+      }
+      last = points;
+    }
+  }
+  function spray(center, rx, ry, rz, a, level) {
+    const count = pine ? 9 : 10;
+    const base = rand() * TAU + a;
+    const palette = rand() < 0.51 ? (rand() < 0.58 ? 1 : 2) : rand() < 0.5 ? 3 : 0;
+    for (let i = 0; i < count; i++) {
+      const d = base + i * 2.39996 + noise() * 0.135;
+      const slope = (i + rand() * 0.65) / count;
+      const extent = 0.76 + 0.32 * rand();
+      const f = extent * (1 - 0.44 * slope);
+      const axis = v(rx * f * cos(d), ry * (slope * 2.35 - 0.8 + noise() * 0.17), rz * f * sin(d));
+      const bend = v(0.02 * noise(), ry * (0.31 + noise() * 0.19), 0.02 * noise());
+      const side = v(-sin(d), noise() * (pine ? 0.73 : 0.97), cos(d))
+        .normalize()
+        .multiplyScalar(0.63 * rx * extent);
+      const mult = level * (0.72 + slope * 0.65 + noise() * 0.16);
+      const topTint = color(pine ? 0xf9ffdc : 0xfff9dd, mult * 1.46);
+      const tint = color(pine ? 0x9ca7a7 : 0xcc9796, mult * 0.59);
+      card(
+        center,
+        axis,
+        side,
+        bend,
+        rand() < 0.74 ? palette : Math.floor(rand() * 4),
+        tint,
+        topTint,
+        rand() < 0.5 ? -1 : 1,
+      );
+    }
   }
   function tree() {
     const direction = rand() > 0.5 ? 1 : -1;
@@ -325,48 +602,35 @@ export function garden(kind, seed = 1) {
         return trunk.vertex(
           v(x * f - y * 0.085, (y + tilt[k] * (i ? 1 : 0.1)) * h, z * f),
           color(c, 1 + noise() * 0.21),
+          x * 0.7 + z * 0.44 + 0.48,
+          y * 0.7 + z * 0.44 + 0.16,
         );
       });
       if (prev) trunk.bridge(prev, ring);
       prev = ring;
     }
-    const cap = trunk.vertex(v(-0.08, h * 0.99, 0.03), color(0xacbd56));
+    const cap = trunk.vertex(v(-0.08, h * 0.99, 0.03), color(0xacbd56), 0.48, 0.89);
     prev.forEach((v, i) => trunk.tri(v, cap, prev[(i + 1) % prev.length]));
   }
   function grass() {
-    const blooms = rand() < 0.48;
-    for (let j = 0; j < 20; j++) {
-      const a = rand() * TAU,
-        r = rand() * 0.24;
-      const foot = v(r * cos(a), -0.036, r * sin(a));
-      const h = 0.23 + rand() * 0.26 - r * 0.33;
-      const reach = v(0.082 + cos(a) * (0.075 + r * 0.64), 0, sin(a) * (0.071 + r * 0.59));
-      const half = v(-0.02 * sin(a), 0, 0.022 * cos(a));
-      const mid = foot.clone().addScaledVector(reach, 0.27);
-      mid.y += h * 0.73;
-      const tip = foot.clone().add(reach);
-      tip.y += h;
-      const a1 = trunk.vertex(foot.clone().sub(half), color(0x285737));
-      const a2 = trunk.vertex(foot.clone().add(half), color(0x38582b));
-      const b1 = trunk.vertex(mid.clone().addScaledVector(half, -0.8), color(0x7ba32f, 1 + noise() * 0.25));
-      const b2 = trunk.vertex(mid.clone().addScaledVector(half, 0.62), color(0x81b33f, 1 + noise() * 0.27));
-      const c1 = trunk.vertex(tip, color(rand() < 0.4 ? 0xffdc64 : 0xc2d759));
-      trunk.tri(a1, b1, a2);
-      trunk.tri(a2, b1, b2);
-      trunk.tri(b1, c1, b2);
-      if (blooms && (j === 2 || j === 6 || j === 12)) {
-        const o = trunk.vertex(tip, color(0xff9f22));
-        const petal = rand() < 0.5 ? 0xfff6d5 : 0xffb52c;
-        for (let k = 0; k < 5; k++) {
-          const a = (TAU * k) / 5;
-          const fn = (angle) =>
-            trunk.vertex(
-              tip.clone().add(v(0.047 * cos(angle), 0.017 + 0.027 * sin(angle), 0.042 * sin(angle))),
-              color(petal),
-            );
-          trunk.tri(o, fn(a), fn(a + 0.77));
-        }
-      }
+    // One clump combines long bent stalks with a scattering of daisy heads.
+    for (let i = 0; i < 4; i++) {
+      const a = i * 2.4 + noise() * 0.14,
+        r = 0.126;
+      const root = v(r * cos(a), -0.16, r * sin(a));
+      const axis = v(0.087 + 0.11 * cos(a), 0.59 + 0.116 * noise(), 0.086 * sin(a));
+      const edge = v(-sin(a), 0.04 * noise(), cos(a)).multiplyScalar(0.54 + noise() * 0.06);
+      card(
+        root,
+        axis,
+        edge,
+        v(-0.04, 0.02 * rand(), 0.015 * noise()),
+        i === 2 ? 3 : i === 0 ? 1 : 0,
+        color(0xbecc9d, 1.18),
+        color(0xfffddd, 1.52),
+        i % 2 ? 1 : -1,
+        true,
+      );
     }
   }
   function lantern() {
@@ -463,8 +727,8 @@ export function garden(kind, seed = 1) {
   else if (kind === 'grass') grass();
   else if (kind === 'rock') rock();
   else throw RangeError('Unknown prop ' + kind);
-  trunk.finish(root, stone);
+  trunk.finish(root, kind === 'maple' || pine ? barkMaterial() : kind === 'rock' ? granite : stone);
   if (kind === 'lantern') extra.finish(root, lamp);
-  if (kind === 'maple' || pine) extra.finish(root, canopy(pine));
+  if (kind === 'maple' || pine || kind === 'grass') extra.finish(root, canopy(kind));
   return root;
 }

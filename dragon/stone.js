@@ -1,3 +1,4 @@
+import { texture, masonry } from './art.js';
 import * as T from './three.module.min.js';
 import { axis, level, seed, width, deck, bridges, L, tau, clamp, smooth, height } from './pass.js';
 const { sin, cos, abs, min, max } = Math;
@@ -16,76 +17,48 @@ export function mesh(vertices, indices, colors, uv, material) {
   m.receiveShadow = true;
   return m;
 }
-function paving(rock) {
-  const canvas = document.createElement('canvas'),
-    r = seed(5896),
-    size = 768;
-  canvas.width = canvas.height = size;
-  const c = canvas.getContext('2d');
-  c.fillStyle = rock ? '#887c72' : '#e2c99e';
-  c.fillRect(0, 0, size, size);
-  function scuff(n, len) {
-    for (let i = 0; i < n; i++) {
-      const x = r() * size,
-        y = r() * size;
-      c.fillStyle = r() < 0.5 ? '#46241816' : '#ffffde32';
-      c.beginPath();
-      c.ellipse(x, y, len * r() + 0.6, len * r() * 0.5 + 0.7, r() * 2, 0, tau);
-      c.fill();
-    }
-  }
-  if (rock) {
-    for (let j = 0; j < 9; j++)
-      for (let i = -1; i < 7; i++) {
-        let x = Math.floor(((i + (j % 2) * 0.5) * size) / 6),
-          y = (j * size) / 9;
-        let w = size / 6,
-          h = size / 9,
-          d = r() * 6 + 2;
-        c.fillStyle = ['#dccab2', '#e1d3bb', '#d8c8b3', '#e6d6ba', '#cfc4b4'][Math.floor(r() * 5)];
-        c.beginPath();
-        c.moveTo(x + d, y);
-        c.lineTo(x + w - d, y);
-        c.lineTo(x + w - 1, y + d);
-        c.lineTo(x + w - 1, y + h - 4);
-        c.lineTo(x + w - d, y + h - 2);
-        c.lineTo(x + 2, y + h - 2);
-        c.lineTo(x + 1, y + d);
-        c.closePath();
-        c.fill();
-        c.strokeStyle = '#fff3ce9e';
-        c.lineWidth = 2;
-        c.beginPath();
-        c.moveTo(x + 2, y + h - 7);
-        c.lineTo(x + 2, y + d);
-        c.lineTo(x + d, y + 1);
-        c.lineTo(x + w - 6, y + 1);
-        c.stroke();
-      }
-  } else {
-    for (let j = 0; j < 280; j++) {
-      let x = r() * size,
-        y = r() * size;
-      c.fillStyle = r() < 0.5 ? '#bd81430f' : '#ffeba01c';
-      c.beginPath();
-      c.ellipse(x, y, 28 + r() * 43, 45 + r() * 62, r() * 2, 0, tau);
-      c.fill();
-    }
-    scuff(420, 7);
-  }
-  scuff(8200, 1.9);
-  const t = new T.CanvasTexture(canvas);
-  t.colorSpace = T.SRGBColorSpace;
-  t.wrapS = t.wrapT = T.RepeatWrapping;
-  t.anisotropy = 4;
-  return t;
-}
-const dirt = new T.MeshStandardMaterial({ map: paving(false), vertexColors: true, roughness: 1 });
-const stone = new T.MeshStandardMaterial({ map: paving(true), vertexColors: true, roughness: 0.89 });
+const trackMat = (name, relief, roughness) =>
+  new T.MeshStandardMaterial({
+    map: texture(name),
+    normalMap: texture(name, true),
+    normalScale: new T.Vector2(relief, relief),
+    vertexColors: true,
+    roughness,
+  });
+const dirt = trackMat('pavement', 0.94, 0.92),
+  stone = trackMat('slate', 0.82, 0.67);
+const growth = texture('grass'),
+  growthNormal = texture('grass', true);
+dirt.onBeforeCompile = (shader) => {
+  shader.uniforms.growth = { value: growth };
+  shader.uniforms.growthNormal = { value: growthNormal };
+  shader.vertexShader =
+    'attribute float fringe;varying float vBank;\n' +
+    shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBank=fringe;');
+  shader.fragmentShader =
+    'varying float vBank;uniform sampler2D growth,growthNormal;\n' +
+    shader.fragmentShader
+      .replace(
+        '#include <map_fragment>',
+        `
+   vec4 pavingTex=texture2D(map,vMapUv);
+   vec4 grassTex=texture2D(growth,vMapUv*1.72);
+   float trailEdge=smoothstep(.04,.97,vBank+.75*(grassTex.r-pavingTex.r));
+   diffuseColor*=mix(pavingTex*vec4(1.05,1.22,1.38,1.),grassTex*vec4(1.3,1.69,1.38,1.),trailEdge);
+ `,
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        T.ShaderChunk.normal_fragment_maps.replace(
+          'texture2D( normalMap, vNormalMapUv )',
+          'mix(texture2D(normalMap,vNormalMapUv),texture2D(growthNormal,vNormalMapUv*1.72),trailEdge)',
+        ),
+      );
+};
 const block = new T.BoxGeometry(1, 1, 1);
-export function blocks(list, parent) {
+export function blocks(list, parent, material = new T.MeshStandardMaterial({ roughness: 0.9 })) {
   if (!list.length) return;
-  const m = new T.InstancedMesh(block, new T.MeshStandardMaterial({ roughness: 0.9 }), list.length),
+  const m = new T.InstancedMesh(block, material, list.length),
     obj = new T.Object3D();
   list.forEach(([x, y, z, w, h, d, color, angle = 0, pitch = 0], i) => {
     obj.position.set(x, y, z);
@@ -102,6 +75,7 @@ export function terrain(group, from, to) {
   const r = seed(from + 509);
   for (const bridge of [false, true]) {
     const pos = [],
+      banks = [],
       rgb = [],
       uv = [],
       idx = [];
@@ -135,23 +109,30 @@ export function terrain(group, from, to) {
             smooth((abs(x) - limit - 1) / 7) * (6 + 6 * cos(s * 0.048 + x * 0.034)) +
             sin(s * 0.095) * edge;
         pos.push(center + x, y, -s);
-        const color = new T.Color('#fff8e4');
+        banks.push(blend);
+        const color = new T.Color('#ffffff');
+        color.multiplyScalar(bridge ? 2.7 : 1.32);
         if (!bridge) {
-          const grow = new T.Color('#90ce56').lerp(new T.Color('#4fba5b'), clamp(0.27 * bump + 0.5, 0, 1));
+          const grow = new T.Color('#b6ea56').lerp(new T.Color('#71c05e'), clamp(0.27 * bump + 0.5, 0, 1));
           if (edge) grow.lerp(new T.Color('#64695e'), smooth((abs(x) - limit - 2) / 4));
-          color.lerp(grow, blend);
+          color.lerp(grow.multiplyScalar(1.26), blend);
           color.multiplyScalar((0.89 + 0.1 * r() + 0.045 * bump) * (1 - edge * 0.21));
-        } else color.multiplyScalar(0.94 + 0.05 * sin(s + x));
+        } else color.multiply(new T.Color(0.82, 0.98, 1.33)).multiplyScalar(0.94 + 0.05 * sin(s + x));
         rgb.push(color.r, color.g, color.b);
-        uv.push(x / 8, s / 8);
+        uv.push(x / (bridge ? 4 : 8), s / (bridge ? 4 : 8));
         if (j && last !== -1 && prev)
           idx.push(last + j - 1, last + j, start + j - 1, start + j - 1, last + j, start + j);
       }
       last = start;
     }
-    if (idx.length) group.add(mesh(pos, idx, rgb, uv, bridge ? stone : dirt));
+    if (idx.length) {
+      const strip = mesh(pos, idx, rgb, uv, bridge ? stone : dirt);
+      if (!bridge) strip.geometry.setAttribute('fringe', new T.BufferAttribute(new Float32Array(banks), 1));
+      group.add(strip);
+    }
   }
-  const parts = [];
+  const parts = [],
+    walls = [];
   for (let s = from; s < to; s += 1) {
     const m = s + 0.5,
       x = axis(m),
@@ -162,21 +143,18 @@ export function terrain(group, from, to) {
       phi = Math.atan(b / Math.hypot(a, 1)),
       len = Math.hypot(a, b, 1) + 0.09;
     if (!deck(m)) continue;
-    parts.push([x, y - 0.295, -m, 11.44, 0.55, 1.13, '#595765', 0, Math.atan(b)]);
+    walls.push([x, y - 1.88, -m, 11.44, 3.15, 1.32, '#bdc9e8', 0, Math.atan(b)]);
     for (const d of [-1, 1]) {
       const k = x + d * 5.47;
-      parts.push(
-        [k, y + 0.22, -m, 0.38, 0.48, len, '#9b7262', ang, phi],
-        [k, y + 0.47, -m, 0.55, 0.13, len, '#e3cfaa', ang, phi],
-      );
-      if (s % 4 === 0)
-        parts.push(
-          [k, y + 0.39, -m, 0.66, 0.97, 0.65, '#995143', ang],
-          [k, y + 0.87, -m, 0.76, 0.14, 0.74, '#e8c89f', ang],
-          [k, y + 0.99, -m, 0.48, 0.13, 0.46, '#754232', ang],
-        );
+      walls.push([k, y + 0.34, -m, 0.48, 0.72, len, '#fffae8', ang, phi]);
+      parts.push([k, y + 0.7, -m, 0.56, 0.11, len, '#acaa99', ang, phi]);
+      if (s % 3 === 0) {
+        walls.push([k, y + 0.995, -m, 0.49, 0.5, len + 0.23, '#fffada', ang, phi]);
+        parts.push([k, y + 1.245, -m, 0.58, 0.09, len + 0.28, '#ccc9bb', ang, phi]);
+      }
       if (s % 8 === 0) parts.push([k - d * 0.7, y - 10, -m, 1.5, 19, 1.65, '#665957', ang]);
     }
   }
   blocks(parts, group);
+  blocks(walls, group, masonry);
 }

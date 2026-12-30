@@ -49,6 +49,36 @@ export class View {
       z: rng() * 42,
       a: tau * rng(),
     }));
+    // Thin maple leaves tumble along a moving section of the pass.
+    const leaf = new T.Shape();
+    const outline = [
+      [0, -0.8],
+      [0.08, -0.28],
+      [0.62, -0.36],
+      [0.48, -0.17],
+      [0.97, 0.2],
+      [0.59, 0.23],
+      [0.62, 0.61],
+      [0.22, 0.34],
+      [0, 1.08],
+      [-0.22, 0.34],
+      [-0.62, 0.61],
+      [-0.59, 0.23],
+      [-0.97, 0.2],
+      [-0.48, -0.17],
+      [-0.62, -0.36],
+      [-0.08, -0.28],
+    ];
+    for (const [u, v] of outline) leaf.lineTo(u, v);
+    this.leaves = new T.InstancedMesh(
+      new T.ShapeGeometry(leaf),
+      new T.MeshLambertMaterial({ side: T.DoubleSide, emissive: '#5c1402' }),
+      66,
+    );
+    this.leaves.frustumCulled = false;
+    for (let i = 0; i < 66; i++)
+      this.leaves.setColorAt(i, new T.Color(['#ff8b16', '#eb4611', '#efb324', '#bd1e08'][i % 4]));
+    scene.add(this.leaves);
     this.transform = new T.Object3D();
     this.dir = new T.Vector3();
     this.camPos = new T.Vector3();
@@ -57,14 +87,14 @@ export class View {
   resize(w, h, dpr = 1) {
     this.w = w;
     this.h = h;
-    const pixels = min(dpr, 2, Math.sqrt(2350000 / (w * h)));
+    const pixels = min(max(dpr, 1.15), 2, Math.sqrt(2350000 / (w * h)));
     this.renderer.setSize(Math.round(w * pixels), Math.round(h * pixels), false);
     this.camera.aspect = w / h;
   }
   paint(ride, t, mode, dark, reduced = false, zoom = 0) {
     const { w, h, camera, renderer, rider } = this;
     const title = mode === 'title',
-      s = ride.s,
+      s = title ? 360 : ride.s,
       x = ride.x;
     const ground = level(s, x);
     const position = rider.root.position;
@@ -85,17 +115,17 @@ export class View {
     this.shield.position.y += 0.57 + 0.22 * sin(t * 4);
     this.shield.rotation.set(Math.PI / 2 + 0.24 * sin(t * 2), 0, 0.23 * cos(t * 2));
     this.world(s);
-    this.objects(ride, t);
+    this.objects(title ? { items: [] } : ride, t);
     this.sky.set(dark);
     const portrait = clamp((1.24 - w / h) * 1.5, 0, 1);
     camera.clearViewOffset();
     if (title) {
-      const orbit = 0.91 + 0.105 * sin(t * 0.31);
-      const d = 5.24 + portrait * 2.63;
-      camera.position.set(position.x - d * sin(orbit), ground + 1.64, -s - d * cos(orbit));
-      camera.lookAt(position.x, ground + 1.21, -s);
+      const orbit = 0.88 + 0.074 * sin(t * 0.31);
+      const d = 5.44 + portrait * 2.75;
+      camera.position.set(position.x - d * sin(orbit), ground + 1.46, -s - d * cos(orbit));
+      camera.lookAt(position.x, ground + 1.24, -s);
       camera.fov = 39 + portrait * 7;
-      camera.setViewOffset(w, h, -w * (1 - portrait) * 0.206, -h * portrait * 0.049, w, h);
+      camera.setViewOffset(w, h, -w * (1 - portrait) * 0.216, -h * portrait * 0.057, w, h);
     } else {
       const dist = (7.1 + portrait * 1.22) * (1 - zoom * 0.18);
       const yaw = Math.atan((axis(s + 6) - axis(s - 6)) / 12);
@@ -109,7 +139,7 @@ export class View {
       camera.fov = 54 + portrait * 9 + (reduced ? 0 : (ride.speed - 11) * 0.47);
       const dip =
         Math.atan((rise - ride.y * 0.19) / dist) -
-        Math.atan((0.6 - portrait * 0.04) * Math.tan((camera.fov * Math.PI) / 360));
+        Math.atan((0.54 - portrait * 0.045) * Math.tan((camera.fov * Math.PI) / 360));
       const pivot = Math.atan2(position.x - safe - steer, dist * cos(yaw));
       camera.rotation.set(-dip, -pivot, 0, 'YXZ');
       camera.rotateZ(reduced ? 0 : -lean * 0.029);
@@ -132,6 +162,32 @@ export class View {
       this.motes.setMatrixAt(i, o.matrix);
     }
     this.motes.instanceMatrix.needsUpdate = true;
+    this.leaves.visible = !reduced;
+    if (!reduced) {
+      for (let i = 0; i < 66; i++) {
+        const p = this.particles[i],
+          h = (p.y + 10 - ((t * 0.77) % 10)) % 10,
+          ds = ((p.z - (ride.distance % 42) + 42) % 42) - 10;
+        const swirl = p.a + t * 1.52;
+        const u = p.x * 0.75 + sin(swirl * 0.78) * 1.24;
+        o.position.set(
+          axis(s + ds) + u,
+          height(s + ds) + h + 0.32 * cos(swirl),
+          -s - ds + sin(p.a + t * 0.7),
+        );
+        const size =
+          (0.052 + 0.032 * sin(p.a)) *
+          smooth(h * 2.7) *
+          smooth(10 - h) *
+          smooth((ds + 10) / 2) *
+          smooth((32 - ds) / 8);
+        o.scale.setScalar(size);
+        o.rotation.set(swirl, 1.4 * sin(swirl * 0.75), swirl * 0.7);
+        o.updateMatrix();
+        this.leaves.setMatrixAt(i, o.matrix);
+      }
+      this.leaves.instanceMatrix.needsUpdate = true;
+    }
     if (ride.coins > this.previousCoins && !reduced)
       this.rings.push({ start: t, x: position.x, y: position.y + 1, z: -s });
     if (ride.coins < this.previousCoins || title) this.rings = [];
