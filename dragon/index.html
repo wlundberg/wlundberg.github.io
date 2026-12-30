@@ -1,115 +1,102 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="utf-8" />
+    <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta
       name="description"
-      content="Ride a snow lynx across a sunlit archipelago. Jump hurdles and dodge sentinels in Suntrail, an original browser game by William Lundberg."
+      content="Ride a snow lynx freely through the highlands in Suntrail, an original 3D adventure by William Lundberg."
     />
-    <meta name="theme-color" content="#172043" />
-    <title>Suntrail · William Lundberg</title>
-    <link rel="icon" href="sun.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="game.css?sun1" />
-    <script type="module" src="game.js?sun1"></script>
+    <meta name="theme-color" content="#141b1a" />
+    <title>Suntrail — Vermilion Pass</title>
+    <link rel="icon" href="mark.svg" />
+    <link rel="stylesheet" href="valley.css" />
+    <script type="module" src="ride.js"></script>
   </head>
   <body>
-    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
-      <defs>
-        <path id="heart" d="M12 21C9 19 1 13 1 7.5 1 .8 9 .5 12 5 15 .5 23 .8 23 7.5 23 13 15 19 12 21Z" />
-        <path id="arrow" d="M4 13 12 5 20 13M12 5V21" />
-        <path
-          id="cup"
-          d="M5 3H19V5H23C23 10 21 13 17 13Q16 16 13 16V20H18V22H6V20H11V16Q8 16 7 13C3 13 1 10 1 5H5ZM5 7H3Q3.5 10 6 11ZM19 7H21Q20 10 18 11Z"
-          fill-rule="evenodd"
-        />
-      </defs>
-    </svg>
-    <main id="stage" data-state="ready" aria-label="Suntrail">
-      <canvas
-        id="world"
-        aria-label="A courier riding a snow lynx on a winding bridge above the sea."
-      ></canvas>
-      <header>
-        <div class="record pill" id="record" aria-label="Personal best">
-          <svg viewBox="0 0 24 24"><use href="#cup" /></svg><span id="best">0</span>
+    <main id="stage" data-mode="load">
+      <canvas id="world" aria-label="Third-person 3D ride on a snow lynx"></canvas>
+      <div id="wash"></div>
+      <div id="hit"></div>
+      <div id="loading" role="status"><img src="mark.svg" alt="" /><span>Vermilion Pass</span></div>
+      <section id="menu" hidden>
+        <div class="location"><img src="mark.svg" alt="" /> Vermilion Pass</div>
+        <h1 id="title">Suntrail</h1>
+        <p id="result" hidden></p>
+        <div class="links">
+          <button id="action">
+            <span>Start ride</span><svg viewBox="0 0 43 14"><path d="M1 7H41L34 1M41 7 34 13" /></svg>
+          </button>
+          <button id="guideBtn">How to play</button>
+          <button id="return" hidden>Title screen</button>
         </div>
-        <div id="stats" hidden>
-          <div class="life">
-            <svg viewBox="0 0 24 24"><use href="#heart" /></svg
-            ><svg viewBox="0 0 24 24"><use href="#heart" /></svg
-            ><svg viewBox="0 0 24 24"><use href="#heart" /></svg>
-          </div>
-          <div class="charge">
-            <img src="sun.svg" alt="Coins" /><b id="coins">0</b>
-            <div id="bar"><i></i></div>
-          </div>
+      </section>
+      <div id="stats" hidden>
+        <div id="health" aria-label="Lives"><i></i><i></i><i></i></div>
+        <div id="tally"><span id="metres">0</span><span class="unit">m</span></div>
+        <div id="pickup">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 5Q13 11 17 12Q13 13 12 19Q11 13 7 12Q11 11 12 5" fill="currentColor" /></svg
+          ><span id="coins">0</span><span id="charged" hidden>Shield</span>
         </div>
-        <div id="distance" hidden><b id="score">0</b><small id="metres">0 m</small></div>
-        <nav aria-label="Game controls">
-          <button id="theme" title="Switch between day and night" aria-label="Switch between day and night">
-            <svg viewBox="0 0 24 24">
-              <g class="day">
-                <circle cx="12" cy="12" r="4.3" />
-                <path d="M12 1V3M12 21V23M1 12H3M21 12H23M4 4L6 6M18 18L20 20M4 20L6 18M18 6L20 4" />
-              </g>
-              <path class="night" d="M20.9 14.6A9.5 9.5 0 0 1 9.4 3.1a9.5 9.5 0 1 0 11.5 11.5Z" />
-            </svg>
-          </button>
-          <button id="sound" aria-label="Sound" aria-pressed="true">
-            <svg viewBox="0 0 24 24">
-              <path d="M2 9H6L12 4V20L6 15H2Z" fill="currentColor" />
-              <path class="yes" d="M16 8Q20 12 16 16M19 5Q26 12 19 19" />
-              <path class="no" d="M16 9 22 15M22 9 16 15" />
-            </svg>
-          </button>
-          <button id="help" title="How to play" aria-label="How to play">?</button>
-          <button id="pause" title="Pause (P)" aria-label="Pause" hidden>
-            <svg viewBox="0 0 24 24"><path d="M8 5V19M16 5V19" stroke-width="4" /></svg>
-          </button>
-        </nav>
-      </header>
-      <h1 id="title"><img src="suntrail.svg" alt="Suntrail" /></h1>
-      <div id="hint" role="status" hidden></div>
-      <div id="controls" hidden>
-        <button aria-label="Move left" data-key="left">
-          <svg viewBox="0 0 24 24"><use href="#arrow" transform="rotate(-90 12 12)" /></svg>
+      </div>
+      <div id="notice" role="status" hidden></div>
+      <nav aria-label="Ride settings" hidden>
+        <button id="light" title="Switch between day and night" aria-label="Switch between day and night">
+          <svg viewBox="0 0 24 24">
+            <g class="day">
+              <circle cx="12" cy="12" r="4.3" />
+              <path d="M12 1V3M12 21V23M1 12H3M21 12H23M4 4L6 6M18 18L20 20M4 20L6 18M18 6L20 4" />
+            </g>
+            <path class="night" d="M20.9 14.6A9.5 9.5 0 0 1 9.4 3.1a9.5 9.5 0 1 0 11.5 11.5Z" />
+          </svg>
         </button>
-        <button aria-label="Move right" data-key="right">
-          <svg viewBox="0 0 24 24"><use href="#arrow" transform="rotate(90 12 12)" /></svg>
+        <button id="sound" aria-label="Sound" aria-pressed="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M2 9H6L12 4V20L6 15H2Z" />
+            <path class="yes" d="M16 8Q20 12 16 16M19 5Q26 12 19 19" />
+            <path class="no" d="M16 9 22 15M22 9 16 15" />
+          </svg>
         </button>
-        <button aria-label="Jump" data-key="jump">
-          <svg viewBox="0 0 24 24"><use href="#arrow" /></svg>
+        <button id="pause" aria-label="Pause" title="Pause (P)" hidden>
+          <svg viewBox="0 0 24 24"><path stroke-width="3" d="M8 5V19M16 5V19" /></svg>
+        </button>
+      </nav>
+      <div id="pad" hidden>
+        <div id="stick" hidden><i></i></div>
+        <button id="leap" aria-label="Jump">
+          <svg viewBox="0 0 44 44"><path d="M9 29 22 15 35 29M14 18 22 9 30 18" /></svg>
         </button>
       </div>
-      <section id="menu">
-        <div id="summary" hidden>
-          <h2 id="heading">Paused</h2>
-          <strong id="points">0</strong>
-          <p id="details"></p>
-        </div>
-        <button id="action" class="play">
-          <svg viewBox="0 0 24 24"><path d="M5 3Q5 1 7 2L22 11Q23 12 22 13L7 22Q5 23 5 21Z" /></svg
-          ><span>Play</span>
-        </button>
-        <button id="home" hidden>Back to title</button>
-        <p class="tip">
-          <span class="keyboard">← → &nbsp; Move &nbsp; · &nbsp; Space &nbsp; Jump</span
-          ><span class="touch">Swipe to steer &nbsp; · &nbsp; Tap to jump</span>
-        </p>
-      </section>
-      <dialog id="guide" aria-labelledby="guideHeading">
-        <button id="close" aria-label="Close">×</button>
-        <h2 id="guideHeading">How to play</h2>
-        <p>Ride as far as you can. Every metre scores a point, and each sun coin adds five.</p>
-        <p><b>Steer</b> with ← → or A and D. On a phone, swipe sideways or use the arrow buttons.</p>
-        <p><b>Jump</b> with Space, ↑ or W. On a phone, tap the track or the jump button.</p>
-        <p>Leap over red barriers. Change lanes to avoid stone masks and diving hawks.</p>
+      <footer hidden>
+        <span id="personal">Best ride &nbsp;<b id="best">0 m</b></span
+        ><span id="tips"></span>
+      </footer>
+      <dialog id="guide" aria-labelledby="how">
+        <button id="close" aria-label="Close instructions">×</button>
+        <h2 id="how">How to play</h2>
         <p>
-          Collect <b>12 coins</b> to earn a shield. A hit costs a heart and resets your charge unless you
-          have a shield.
+          Find your own path through the pass. Dodge boulders and diving hawks, or jump over fallen timber.
         </p>
-        <button id="ok" class="play">Got it</button>
+        <div id="keyboard">
+          <p>
+            <b>Hold ← or →</b> to steer. Use ↑ to sprint, ↓ to slow down and Space to jump. WASD also works.
+          </p>
+          <p><b>P</b> pauses the ride. <b>M</b> toggles sound.</p>
+        </div>
+        <div id="phone">
+          <p>
+            <b>Drag sideways</b> to steer. Keep your thumb down to hold a turn. Drag forward to sprint or
+            back to slow down.
+          </p>
+          <p><b>Tap</b> the track or the jump arrow to leap. You can steer and jump together.</p>
+        </div>
+        <p>
+          Collect ten sun rings to earn a shield. A shield absorbs one hit. Without it, you lose a life and
+          your charge.
+        </p>
+        <button id="ok">Got it</button>
       </dialog>
     </main>
   </body>
