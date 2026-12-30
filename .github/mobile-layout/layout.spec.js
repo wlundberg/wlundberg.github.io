@@ -190,9 +190,30 @@ async function check3DOverview(overview, layout) {
   );
 }
 
+// Compare positions within the document so scrolling to tap a tab is harmless.
+async function checkGraphPositions(page, activate) {
+  const positions = () => page.locator('.explorer').evaluate(root => {
+    const top = node => node.getBoundingClientRect().top + window.scrollY;
+    return ['#graph-title', '.choices', '.explanation', '.graph-links'].map(s => top(root.querySelector(s)));
+  });
+  const start = await positions();
+  for (const layout of ['flat', 'spiral', 'rings']) {
+    if (layout !== 'flat') await activate(`button[data-layout="${layout}"]`);
+    for (const mode of ['sources', 'layers', 'lanes', 'targets', 'all']) {
+      await activate(`button[data-mode="${mode}"]`);
+      await expect(page.locator('[data-part]:visible')).toHaveAttribute('data-part', mode);
+      await expect(page.getByRole('slider')).toHaveCount(['layers', 'lanes'].includes(mode) ? 1 : 0);
+      const current = await positions();
+      current.forEach((y, i) => expect(Math.abs(y - start[i]), layout + ' / ' + mode).toBeLessThan(1));
+    }
+  }
+  await activate('button[data-layout="flat"]');
+}
+
 async function checkGraph(page, layout, activate, dialog) {
   await expect(page.locator('.explorer')).toHaveAttribute('data-layout', layout);
   await expect(page.locator('.explorer .graph')).toBeVisible();
+  if (!dialog && layout === 'flat') await checkGraphPositions(page, activate);
   const overview = page.locator('[data-part="all"] p:visible');
   await expect(overview).toHaveCount(2);
   if (layout === 'flat') {
