@@ -224,8 +224,7 @@
 .revision time { font-size: .865rem; color: var(--quiet); font-variant-numeric: tabular-nums }
 .revision .actions { margin: 0 0 0 auto; gap: .2rem 1.25rem }
 .revision .actions a { min-height: 0; font-size: .9rem; padding-block: .45rem; margin-block: -.45rem }
-#author-note p, .revisions p { max-width: 43rem; font-size: .94rem; line-height: 1.65 }
-.revisions p { margin-top: .5rem }
+.revisions p { margin-top: .5rem; max-width: 43rem; font-size: .94rem; line-height: 1.65 }
 @media (min-width: 761px) and (max-width: 920px) {
   .revision { gap: .1rem .7rem }
   .revision .actions { gap: .1rem .95rem }
@@ -235,12 +234,15 @@
   .byline span { border: 0; padding-left: 0; flex-basis: 100% }
   .revision { display: contents }
   .revisions li { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: .35rem .85rem }
-  #author-note p, .revisions p { font-size: .91rem }
-  .revisions p { grid-column: 1/-1; margin: 0 }
+  .revisions p { grid-column: 1/-1; margin: 0; font-size: .91rem }
   .revision .actions { grid-column: 1/-1; grid-row: 3; margin: 0 }
   .revision .actions a { min-height: 2.5rem; margin-block: -.25rem }
   .revision time { font-size: .8rem }
   .revision h3 { font-size: 1.25rem }
   .revisions li + li { margin-top: 1rem; padding-top: 1.3rem }
 }
+
+#author-note { border-top: 1px solid var(--hair); padding: 1.5rem 0 }
+#author-note h2 { margin-bottom: .35rem; font: 600 .9rem/1.45 var(--sans); letter-spacing: -.01em; color: var(--text) }
+#author-note p { max-width: 48rem; color: var(--quiet); font-size: .875rem; line-height: 1.65; text-wrap: pretty }
 @media print { #author-note, #versions { break-inside: avoid } }
