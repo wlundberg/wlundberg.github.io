@@ -215,7 +215,7 @@ h3 { font-size: clamp(1.5rem,2.18vw,1.71rem); letter-spacing: -.023em; line-heig
   margin: clamp(2rem,4.3vw,3.4rem) 0 clamp(1.45rem,3vw,2.25rem);
 }
 .works article + article { border-top: 1px solid var(--hair); margin-top: 2rem; padding-top: 2.25rem }
-.works .actions .icon, .paper-details .icon { width: .97em; height: .97em; margin-left: .3em }
+.works .actions .icon { width: .97em; height: .97em; margin-left: .3em }
 .paper-meta { margin: .5rem 0 1rem; color: var(--quiet); font-size: .9rem; line-height: 1.45 }
 .spread p,.reference,.explanation p { color: var(--text); line-height: 1.7; font-size: 1.0125rem; letter-spacing: -.008em; text-wrap: pretty }
 article p { max-width: 44rem }

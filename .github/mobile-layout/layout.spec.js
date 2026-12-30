@@ -253,6 +253,7 @@ for (const [device, width, height] of screens) {
           const title = page.locator('h3 .paper-title-link');
           await expect(title).toHaveCSS('text-decoration-line', 'underline');
           await expect(title.locator('.icon')).toBeVisible();
+          await expect(title.locator('.icon path')).toHaveAttribute('d', 'M5 19 19 5M6 5h13v13');
           expect(await title.evaluate(link => link.pathname)).toBe(paper);
           const gap = await title.evaluate(link => {
             const lastWord = document.createRange();
@@ -268,7 +269,15 @@ for (const [device, width, height] of screens) {
           await expect(page.locator('#details')).toHaveText('All 21 numbered results have been formally verified in Lean 4.');
           const details = page.getByRole('link', { name: 'View paper details' });
           await expect(details).toBeVisible();
-          await expect(details.locator('.icon')).toBeVisible();
+          await expect(details.locator('svg')).toHaveCount(0);
+          const box = await details.boundingBox();
+          const row = await page.locator('#research .actions').boundingBox();
+          if (device === 'phone') {
+            expect(Math.abs(box.x - row.x)).toBeLessThan(1);
+            expect(box.y).toBeGreaterThan(row.y);
+          } else if (width >= 1024) {
+            expect(Math.abs(box.x + box.width - row.x - row.width)).toBeLessThan(1);
+          }
           expect(await details.evaluate(link => link.pathname)).toBe(paper);
         }
         if (path === '/research/') {
