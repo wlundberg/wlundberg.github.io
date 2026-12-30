@@ -254,7 +254,7 @@ for (const [device, width, height] of screens) {
           await expect(title).toHaveCSS('text-decoration-line', 'underline');
           await expect(title.locator('.icon')).toBeVisible();
           await expect(title.locator('.icon path')).toHaveAttribute('d', 'M5 19 19 5M6 5h13v13');
-          expect(await title.evaluate(link => link.pathname)).toBe(paper);
+          expect(await title.evaluate(link => link.pathname + link.hash)).toBe(paper);
           const gap = await title.evaluate(link => {
             const lastWord = document.createRange();
             lastWord.selectNodeContents(link.querySelector('span').firstChild);
@@ -267,7 +267,7 @@ for (const [device, width, height] of screens) {
           await expect(page.locator('#research details, #research [data-corollary]')).toHaveCount(0);
           await expect(page.locator('#details')).toBeVisible();
           await expect(page.locator('#details')).toHaveText('The disproof has been formally verified in Lean 4.');
-          const details = page.getByRole('link', { name: 'View paper details' });
+          const details = page.getByRole('link', { name: 'How the proof works' });
           await expect(details).toBeVisible();
           await expect(details.locator('svg')).toHaveCount(0);
           const box = await details.boundingBox();
@@ -278,7 +278,7 @@ for (const [device, width, height] of screens) {
           } else if (width >= 1024) {
             expect(Math.abs(box.x + box.width - row.x - row.width)).toBeLessThan(1);
           }
-          expect(await details.evaluate(link => link.pathname)).toBe(paper);
+          expect(await details.evaluate(link => link.pathname + link.hash)).toBe(paper + '#proof');
         }
         if (path === '/research/') {
           const links = page.locator('#target-pebbling-conjecture .actions a');
@@ -341,15 +341,15 @@ for (const [device, width, height] of screens) {
   });
 }
 
-test('Old result bookmarks still lead to the visible Lean summary and paper link', async ({ page }) => {
+test('Old result bookmarks lead to the Lean summary and a direct link to the proof idea', async ({ page }) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.route(api, route => route.fulfill({ json: { workflow_runs: [run] } }));
   await page.goto('/#details');
   await expect(page.locator('#details')).toBeInViewport();
-  await page.getByRole('link', { name: 'View paper details' }).press('Enter');
-  await expect(page).toHaveURL(paper);
-  await expect(page.locator('#paper-title')).toBeVisible();
+  await page.getByRole('link', { name: 'How the proof works' }).press('Enter');
+  await expect(page).toHaveURL(paper + '#proof');
+  await expect(page.getByRole('heading', { name: 'Proof idea', exact: true })).toBeInViewport();
   expect(errors).toEqual([]);
 });
 
