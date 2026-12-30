@@ -63,7 +63,7 @@ button {
   color: inherit;
   cursor: pointer;
 }
-button,a,summary { -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: color .18s, background-color .18s, border-color .18s }
+button,a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: color .18s, background-color .18s, border-color .18s }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 5px }
 ::selection { color: var(--ink); background: color-mix(in srgb,var(--accent) 18%,var(--paper)) }
 .skip { position: fixed; top: 1rem; left: 1rem; z-index: 4; padding: 1rem; background: var(--paper) }
@@ -121,11 +121,11 @@ h1,h2,h3 { font-family: var(--serif); font-weight: 450; text-wrap: balance }
 }
 .profiles, .actions, .email-line, .graph-links { display: flex; align-items: center; flex-wrap: wrap }
 .profiles { gap: 1.5rem; margin-top: 1.25rem }
-.profiles a, .actions a, .actions button,.graph-links a,summary {
+.profiles a, .actions a, .actions button,.graph-links a {
   display: inline-flex; align-items: center; min-height: 2.45rem;
   font-size: .95rem; letter-spacing: -.008em; font-weight: 490;
 }
-.profiles a,.actions a,.actions button,.more a,.in-text,.email-line a,.graph-links a {
+.profiles a,.actions a,.actions button,.in-text,.email-line a,.graph-links a {
   color: var(--accent); text-decoration: underline;
   text-decoration-color: color-mix(in srgb, currentColor 32%, transparent);
   text-decoration-thickness: 1px; text-underline-offset: .24em;
@@ -188,8 +188,7 @@ sub { font-size: .7em; line-height: 0 }
   padding: clamp(2.15rem,3.6vw,2.95rem) 0;
 }
 h2 { font-size: 1.92rem; line-height: 1.18; letter-spacing: -.028em }
-article { min-width: 0; display: grid; grid-template-columns: 1fr auto; align-items: baseline }
-article > * { grid-column: 1/-1 }
+article { min-width: 0 }
 h3 { font-size: clamp(1.5rem,2.18vw,1.71rem); letter-spacing: -.023em; line-height: 1.26; font-weight: 490; margin-top: .14rem }
 .paper-title-link {
   text-decoration: underline 1px color-mix(in srgb, var(--accent) 48%, transparent);
@@ -215,23 +214,14 @@ h3 { font-size: clamp(1.5rem,2.18vw,1.71rem); letter-spacing: -.023em; line-heig
   font-size: clamp(2.42rem,4.12vw,3.14rem); letter-spacing: -.033em; line-height: 1.1;
   margin: clamp(2rem,4.3vw,3.4rem) 0 clamp(1.45rem,3vw,2.25rem);
 }
-.works article { display: block }
 .works article + article { border-top: 1px solid var(--hair); margin-top: 2rem; padding-top: 2.25rem }
-.works .actions .icon, .more .actions .icon { width: .97em; height: .97em; margin-left: .3em }
+.works .actions .icon, .paper-details .icon { width: .97em; height: .97em; margin-left: .3em }
 .paper-meta { margin: .5rem 0 1rem; color: var(--quiet); font-size: .9rem; line-height: 1.45 }
 .spread p,.reference,.explanation p { color: var(--text); line-height: 1.7; font-size: 1.0125rem; letter-spacing: -.008em; text-wrap: pretty }
 article p { max-width: 44rem }
 .actions { margin-top: .85rem; gap: .1rem 1.5rem }
-article .actions { grid-column: 1; grid-row: 4; z-index: 1; justify-self: start }
-details { grid-row: 4; align-self: start; margin-top: .85rem }
-summary { display: flex; width: fit-content; margin-left: auto; gap: .4rem; cursor: pointer; color: var(--accent) }
-summary::-webkit-details-marker { display:none }
-summary:hover { text-decoration: underline; text-underline-offset: .24em }
-summary .icon { width: 1rem; height: 1rem }
-details[open] summary .icon { transform: rotate(180deg) }
-.more { margin-top: 1rem; padding-top: .4rem; border-top: 1px solid var(--hair) }
-.more p { margin-top: .95rem }
-.more p:last-child { color: var(--quiet); font-size: .9rem }
+#research article p + p { margin-top: .75rem; text-wrap: balance }
+.paper-details { margin-inline-start: auto }
 .contact { align-items: center; padding-block: 2rem }
 .email-line { gap: .2rem }
 .email-line a { font-size: 1rem }
@@ -403,10 +393,7 @@ pre { margin-top: 1.25rem; padding: 1rem; background: var(--highlight); color: v
   .explorer { grid-template-columns: 47% 1fr; gap: 1.65rem }
 }
 @media (max-width: 58.75rem) {
-  article { display: block }
-  summary { margin: 0 }
-  details { margin-top: .12rem }
-  .more { margin-top: .5rem }
+  .paper-details { margin-inline-start: 0 }
   h2 { font-size: 1.76rem }
   .spread { grid-template-columns: 23% minmax(0,1fr) }
   .dialog-body { padding: 2rem }
@@ -451,9 +438,8 @@ pre { margin-top: 1.25rem; padding: 1rem; background: var(--highlight); color: v
 @media (max-width: 550px) {
   nav a { font-size: .875rem }
   .actions { gap: 0 1.05rem }
-  .profiles a,.actions a,.actions button,summary { font-size: .9rem; min-height:2.6rem }
+  .profiles a,.actions a,.actions button { font-size: .9rem; min-height:2.6rem }
   footer { font-size: .78rem }
-  .more p:last-child { font-size: .91rem }
 }
 @media (max-width: 500px) {
   .works .actions { max-width: 19rem; column-gap: 1.25rem }
@@ -526,7 +512,7 @@ pre { margin-top: 1.25rem; padding: 1rem; background: var(--highlight); color: v
   .layout-switch button, .rotation-tools button { min-height:2.75rem }
 }
 /* Switch colors in one frame without interrupting graph opacity changes. */
-.switching-theme :is(button,a,summary) { transition: none }
+.switching-theme :is(button,a) { transition: none }
 .switching-theme .explorer :is(.edge,.vertex) { transition-property: opacity }
 
 @media (prefers-reduced-motion: reduce) {
@@ -536,7 +522,7 @@ pre { margin-top: 1.25rem; padding: 1rem; background: var(--highlight); color: v
 @media print {
   :root, :root[data-theme="dark"] { color-scheme:light; --paper:white; --ink:black; --text:#222; --quiet:#333; --accent:#173772; --hair:#aaa; --highlight:#f2f5f8 }
   .frame { width: 100% }
-  .masthead,button,figcaption .icon,.explore-label,details,footer,.spread .actions button,.email-line button,
+  .masthead,button,figcaption .icon,.explore-label,.paper-details,footer,.spread .actions button,.email-line button,
   .section-label a,.works .icon,.paper-title-link .icon { display: none }
   .paper-title-link { text-decoration: none }
   body:not(.paper) .masthead { display:block; min-height:0; padding:0 0 1rem; margin-bottom:1.75rem }

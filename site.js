@@ -91,12 +91,9 @@ if (contact) {
   function markSection() {
     if (location.hash === '#contact') contact.setAttribute('aria-current','location');
     else contact.removeAttribute('aria-current');
-    if (location.hash === '#details') $('details').open = true;
   }
   markSection();
   window.addEventListener('hashchange', markSection);
-  // “Read the result” uses pushState, which doesn't fire hashchange.
-  $('graph-dialog')?.addEventListener('close', markSection);
 }
 
 for (const modal of document.querySelectorAll('dialog')) {

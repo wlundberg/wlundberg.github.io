@@ -143,18 +143,14 @@ const graphCamera = (() => {
     });
     const result = $('read-result');
     result.addEventListener('click', event => {
-      if (!plainClick(event)) return;
+      // Only the paper's own graph links to a section in this document.
+      const section = result.hash && $(result.hash.slice(1));
+      if (!plainClick(event) || !section) return;
       event.preventDefault();
       history.pushState(null, '', result.href);
       panel.close();
-      const section = $(result.hash.slice(1));
-      if (section.id === 'details') {
-        section.open = true;
-        section.querySelector('summary').focus({preventScroll:true});
-      } else {
-        section.tabIndex = -1;
-        section.focus({preventScroll:true});
-      }
+      section.tabIndex = -1;
+      section.focus({preventScroll:true});
       section.scrollIntoView();
     });
     opener.hidden = false;
