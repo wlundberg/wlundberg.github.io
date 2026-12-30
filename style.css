@@ -103,16 +103,6 @@ nav a:hover, nav a[aria-current],footer a:hover { color: var(--accent) }
 nav a[aria-current] { text-decoration: underline; text-underline-offset: .37em; text-decoration-thickness: 1px }
 .theme-wrap { display: flex; align-items: center; margin-right: -.65rem }
 #theme .icon { width: 1.13rem; height: 1.13rem }
-.theme-options {
-  position:relative; display:grid; place-items:center;
-  /* WebKit can extend the page to fit the native select's option text. */
-  overflow:clip;
-  width:1.55rem; height:2.5rem; border-radius:.3rem; color:var(--quiet)
-}
-.theme-options .icon { width:.95rem; height:.95rem }
-.theme-options select { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; font-size:1rem }
-.theme-options:hover { color:var(--accent); background:var(--highlight) }
-.theme-options:has(select:focus-visible) { outline:2px solid var(--accent); outline-offset:2px }
 .sun, [data-theme="dark"] .moon { display: none }
 [data-theme="dark"] .sun { display: block }
 
@@ -201,7 +191,17 @@ h2 { font-size: 1.92rem; line-height: 1.18; letter-spacing: -.028em }
 article { min-width: 0; display: grid; grid-template-columns: 1fr auto; align-items: baseline }
 article > * { grid-column: 1/-1 }
 h3 { font-size: clamp(1.5rem,2.18vw,1.71rem); letter-spacing: -.023em; line-height: 1.26; font-weight: 490; margin-top: .14rem }
-h3 a:hover { color: var(--accent) }
+.paper-title-link {
+  text-decoration: underline 1px color-mix(in srgb, var(--accent) 48%, transparent);
+  text-underline-offset: .15em;
+}
+.paper-title-link:is(:hover, :focus-visible) { color: var(--accent); text-decoration-color: currentColor }
+/* Keep the arrow with the last word when the heading wraps. */
+.paper-title-link span { white-space: nowrap }
+.paper-title-link .icon {
+  display: inline-block; vertical-align: -.09em; margin-left: .3em;
+  width: .82em; height: .82em; color: var(--accent);
+}
 .section-label a, footer a { display: inline-flex; gap: .4rem; align-items: center }
 .section-label a { color: var(--accent); min-height: 2.45rem; font-size: .88rem; font-weight: 480 }
 .section-label a:hover, footer a:hover { text-decoration: underline; text-underline-offset: .24em }
@@ -217,9 +217,7 @@ h3 a:hover { color: var(--accent) }
 }
 .works article { display: block }
 .works article + article { border-top: 1px solid var(--hair); margin-top: 2rem; padding-top: 2.25rem }
-.works h3 a { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem }
-.works h3 .icon { width: .8em; height: .8em; align-self: center; color: var(--accent) }
-.works .actions .icon { width: .97em; height: .97em; margin-left: .3em }
+.works .actions .icon, .more .actions .icon { width: .97em; height: .97em; margin-left: .3em }
 .paper-meta { margin: .5rem 0 1rem; color: var(--quiet); font-size: .9rem; line-height: 1.45 }
 .spread p,.reference,.explanation p { color: var(--text); line-height: 1.7; font-size: 1.0125rem; letter-spacing: -.008em; text-wrap: pretty }
 article p { max-width: 44rem }
@@ -539,7 +537,8 @@ pre { margin-top: 1.25rem; padding: 1rem; background: var(--highlight); color: v
   :root, :root[data-theme="dark"] { color-scheme:light; --paper:white; --ink:black; --text:#222; --quiet:#333; --accent:#173772; --hair:#aaa; --highlight:#f2f5f8 }
   .frame { width: 100% }
   .masthead,button,figcaption .icon,.explore-label,details,footer,.spread .actions button,.email-line button,
-  .section-label a,.works .icon { display: none }
+  .section-label a,.works .icon,.paper-title-link .icon { display: none }
+  .paper-title-link { text-decoration: none }
   body:not(.paper) .masthead { display:block; min-height:0; padding:0 0 1rem; margin-bottom:1.75rem }
   .brand { font-size:18pt }
   .bio { padding-bottom:0 }

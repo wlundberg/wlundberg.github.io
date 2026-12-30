@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="google-site-verification" content="oh3q_kbF35t0IYO2ik9JYoh5CY7ZcR9XOv-bk4Fm0fE" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KC2XESQ58Tar+ltLp0fTKNVs7ol3AtUstuy18v/IMf8='; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-xjHilHetpzIWGicF2wsbP92a/knkgUUMV6YLwYBNYOM='; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>William Lundberg</title>
   <meta name="author" content="William Lundberg">
@@ -26,16 +26,16 @@
     // Apply the theme before the first paint, even if storage is blocked.
     (() => {
       let saved;
-      try { saved = localStorage.getItem('wl-theme'); } catch {}
+      try { saved = sessionStorage.getItem('wl-theme'); } catch {}
       const dark = saved === 'dark' || (saved !== 'light' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=25" data-explorer-style>
-  <link rel="stylesheet" href="graph-controls.css?v=8" data-explorer-style>
-  <script defer src="graph-offline.js?v=2"></script>
+  <link rel="stylesheet" href="style.css?v=26" data-explorer-style>
+  <link rel="stylesheet" href="graph-controls.css?v=9" data-explorer-style>
+  <script defer src="graph-offline.js?v=3"></script>
   <script defer src="graph.js?v=4"></script>
-  <script defer src="site.js?v=18"></script>
+  <script defer src="site.js?v=19"></script>
   <script defer src="graph-views.js?v=13"></script>
   <script defer src="graph-share.js?v=2"></script>
   <script defer src="graph-pdf.js?v=1"></script>
@@ -143,7 +143,7 @@
         <a href="research/" aria-label="View all research">View all <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
       </div>
       <article>
-        <h3><a href="target-pebbling-conjecture/">A counterexample to the target pebbling conjecture</a></h3>
+        <h3><a class="paper-title-link" href="target-pebbling-conjecture/">A counterexample to the target pebbling <span>conjecture<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></span></a></h3>
         <div class="paper-meta">Preprint · <a class="revision-link" href="target-pebbling-conjecture/#versions" aria-label="Version 2, see version history">Version 2</a> · <time datetime="2026-12-28">28 December 2026</time></div>
         <p>On this 92-vertex graph, delivering one pebble to each of two specified vertices is harder than delivering two to any single vertex. This disproves the Target Conjecture and its strong form.</p>
         <div class="actions">
@@ -160,6 +160,7 @@
             <p>On <i>J<sub>9</sub></i>, any arrangement of 2,159 pebbles can deliver two to any chosen vertex. Yet with 240 pebbles at each of the nine sources (2,160 in total), no sequence of moves can put one pebble on <i>X</i> and one on <i>Y</i> at the same time.</p>
             <p>All 21 numbered results have been formalized in Lean&nbsp;4.</p>
             <div class="actions">
+              <a href="target-pebbling-conjecture/">View paper details<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
               <a href="target-pebbling-conjecture/#proof">How the proof works</a>
               <a href="/target-pebbling-conjecture/lundberg-target-pebbling-v2.pdf#page=17&amp;view=Fit" data-corollary>Corollary 6.6 (PDF)</a>
               <a href="https://github.com/wlundberg/target-pebbling-lean4#verification">Verification instructions</a>
