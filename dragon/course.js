@@ -1,133 +1,152 @@
-// Coordinates are measured in sprite pixels. Positive y points down.
-// A fixed simulation step keeps a tap on a 60 Hz phone equivalent to a key
-// press on a high refresh display. Scrolling and drawing never affect collisions.
 export const STEP = 1 / 120;
-const GRAVITY = 670;
-const IMPULSE = 228;
-const GRACE = 0.095;
-const BUFFER = 0.1;
-const speed = (distance) => 116 + 58 * (1 - Math.exp(-distance / 2600));
-
-export class Course {
-  constructor(random = Math.random) {
-    this.random = random;
-    this.x = this.y = this.vy = this.time = this.score = 0;
-    this.jumps = this.buffer = this.grace = this.sinceLeap = 0;
-    this.sinceLanding = 1;
+export const clamp = (x, lo, hi) => Math.max(lo, Math.min(x, hi));
+export const FLIGHT = 0.84;
+export const CHARGE = 12;
+const arc = (t) => 4 * t * (1 - t);
+export class Run {
+  constructor(seed = 0x5f3c7) {
+    this.time =
+      this.distance =
+      this.phase =
+      this.lane =
+      this.x =
+      this.lean =
+      this.jump =
+      this.air =
+      this.queue =
+        0;
+    this.hearts = 3;
+    this.coins = this.charge = this.cool = this.hit = this.land = 0;
+    this.shield = false;
+    this.speed = 10;
     this.events = [];
-    this.floor = { id: 0, left: -47, right: 24, y: 0 };
-    this.platformID = 0;
-    this.rocks = [this.floor];
-    this.gems = [];
-    this.extend();
+    this.items = [];
+    this.next = 35;
+    this.row = 0;
+    this.route = 0;
+    this.seed = seed;
+    for (let i = 0; i < 5; i++) this.items.push({ type: 'coin', z: 6 + i * 3, lane: 0, y: 0.85 });
+    this.fill();
   }
-
-  // Each ordinary gap fits within one leap, even at the highest upward step.
-  // Leave runway on both sides of crystals for takeoff and recovery.
-  extend() {
-    while (this.rocks.at(-1).right < this.x + 660) {
-      const prev = this.rocks.at(-1);
-      const id = prev.id + 1;
-      const pace = speed(prev.right);
-      const level = (pace - 116) / 58;
-      const y =
-        id < 4
-          ? [0, -3, 5, 0][id]
-          : Math.max(-12, Math.min(12, prev.y + Math.round((this.random() - 0.5) * 20)));
-      const gap = id < 4 ? 33 : Math.round(pace * (0.265 + 0.13 * level + this.random() * 0.057));
-      const left = prev.right + gap;
-      const trap = id === 6 || (id > 8 && !prev.spikes && this.random() < 0.18 + 0.19 * level);
-      const width = id < 4 ? 79 : Math.round(pace * (0.67 - 0.22 * level + this.random() * 0.13));
-      const extra = trap ? Math.round(pace * 0.89) : 0;
-      const rock = { id, left, right: left + width + extra, y };
-      const flight = (IMPULSE + Math.sqrt(IMPULSE ** 2 + 2 * GRAVITY * (y - prev.y))) / GRAVITY;
-      const launch = id === 1 ? 0 : prev.right - 13;
-      // The leading edge of the dragon's face follows this arc.
-      for (const fraction of [0.21, 0.5, 0.79]) {
-        const t = flight * fraction;
-        this.gems.push({ x: launch + 14 + pace * t, y: prev.y - 15 - IMPULSE * t + (GRAVITY * t * t) / 2 });
+  get score() {
+    return Math.floor(this.distance) + this.coins * 5;
+  }
+  random() {
+    this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0;
+    return this.seed / 4294967296;
+  }
+  emit(name, obj = {}) {
+    this.events.push({ name, ...obj });
+  }
+  // A clear path through every row. Sun coins trace the route before the obstacle.
+  fill() {
+    while (this.next < this.distance + 105) {
+      const z = this.next,
+        r = this.row++;
+      const kind =
+        ['bar', 'gate', 'bird', 'turn', 'bar', 'twin', 'bird', 'gate'][r] ??
+        ['bar', 'turn', 'twin', 'gate', 'bird', 'bar', 'bird', 'twin'][Math.floor(this.random() * 8)];
+      const from = this.route;
+      if (kind === 'bar') {
+        this.items.push({ z, type: 'bar', lane: 0 });
+      } else {
+        this.route = r === 1 ? -1 : from === 0 ? (this.random() < 0.5 ? -1 : 1) : 0;
+        this.items.push({ z, type: kind === 'bird' ? 'bird' : 'gate', lane: from });
+        if (kind === 'twin' || kind === 'turn')
+          this.items.push({ z, type: 'gate', lane: -(from + this.route) });
       }
-      if (trap) {
-        rock.spikes = left + Math.round(pace * 0.76);
-        this.gems.push({ x: rock.spikes + 7, y: y - 51 });
+      for (let i = -2; i <= 1; i++) {
+        const d = i * 2.35;
+        this.items.push({
+          z: z + d,
+          lane: this.route,
+          type: 'coin',
+          y: kind === 'bar' ? 0.85 + 1.62 * Math.max(0, 1 - (d / 5) ** 2) : 0.85,
+        });
       }
-      this.rocks.push(rock);
+      this.next += r < 4 ? 23 : Math.max(17, 23 - r * 0.24) + this.random() * 3;
+    }
+    this.items = this.items.filter((o) => o.z > this.distance - 6);
+  }
+  steer(dir) {
+    if (!this.hearts) return;
+    const lane = clamp(this.lane + dir, -1, 1);
+    if (this.lane !== lane) {
+      this.lane = lane;
+      this.emit('steer');
     }
   }
-
   leap() {
-    if (this.dead) return;
-    if (this.jumps >= 2) {
-      this.buffer = BUFFER;
+    if (!this.hearts) return;
+    if (this.air > 0) {
+      if (this.air < 0.14) this.queue = 0.16;
       return;
     }
-    this.jumps++;
-    this.vy = this.jumps === 1 ? -IMPULSE : -IMPULSE * 0.9;
-    this.floor = null;
-    this.grace = this.sinceLeap = this.buffer = 0;
-    this.events.push({ type: this.jumps === 1 ? 'jump' : 'flap', x: this.x, y: this.y });
+    this.air = FLIGHT;
+    this.emit('jump');
   }
-
-  step() {
-    if (this.dead) return;
-    const before = this.y;
-    this.time += STEP;
-    this.x += speed(this.x) * STEP;
-    this.sinceLanding += STEP;
-    this.sinceLeap += STEP;
-    this.buffer = Math.max(0, this.buffer - STEP);
-    if (this.floor && this.x > this.floor.right + 3) {
-      this.floor = null;
-      this.grace = GRACE;
-      this.sinceLeap = IMPULSE / GRAVITY;
+  collect(o) {
+    o.done = true;
+    this.coins++;
+    this.emit('coin', { lane: o.lane, y: o.y });
+    if (!this.shield && ++this.charge === CHARGE) {
+      this.shield = true;
+      this.charge = 0;
+      this.emit('shield');
     }
-    if (!this.floor) {
-      if (this.grace > 0 && (this.grace -= STEP) <= 0) this.jumps = 1;
-      this.y += this.vy * STEP + (GRAVITY * STEP * STEP) / 2;
-      this.vy += GRAVITY * STEP;
-      if (this.vy >= 0) {
-        for (const rock of this.rocks) {
-          if (before > rock.y || this.y < rock.y || this.x + 5 < rock.left || this.x - 3 > rock.right)
-            continue;
-          this.y = rock.y;
-          this.floor = rock;
-          this.platformID = rock.id;
-          this.vy = this.jumps = this.grace = this.sinceLanding = 0;
-          this.events.push({ type: 'land', x: this.x, y: this.y });
-          if (this.buffer > 0) this.leap();
-          break;
-        }
+  }
+  strike(o) {
+    if (this.cool > 0) return;
+    this.hit = 0.42;
+    this.cool = 1.48;
+    if (this.shield) {
+      this.shield = false;
+      this.emit('save');
+    } else {
+      this.hearts--;
+      this.charge = 0;
+      this.emit('hurt');
+    }
+  }
+  step(dt) {
+    if (!this.hearts) return;
+    this.time += dt;
+    for (const key of ['cool', 'hit', 'land', 'queue']) this[key] = Math.max(0, this[key] - dt);
+    this.speed = (10 + 6 * (1 - Math.exp(-this.distance / 520))) * (1 - (0.32 * this.hit) / 0.42);
+    this.distance += this.speed * dt;
+    const dx = clamp((this.lane - this.x) * 16, -6.8, 6.8);
+    this.x += dx * dt;
+    this.lean += (dx / 6.8 - this.lean) * (1 - Math.exp(-dt * 12));
+    this.phase += dt * (this.air ? 4.8 : 12 + this.speed * 0.39);
+    if (this.air) {
+      this.air = Math.max(0, this.air - dt);
+      this.jump = arc(this.air / FLIGHT);
+      if (!this.air) {
+        this.land = 0.13;
+        this.emit('land');
+        if (this.queue) this.leap();
+      }
+    } else if (this.phase % (2 * Math.PI) < dt * (12 + this.speed * 0.39)) this.emit('stride');
+    for (const o of this.items) {
+      if (o.done) continue;
+      const d = o.z - this.distance,
+        gap = Math.abs(o.lane - this.x);
+      if (o.type === 'coin') {
+        if (Math.abs(d) < 0.91 && gap < 0.54 && Math.abs(o.y - (0.85 + 1.62 * this.jump)) < 1.17)
+          this.collect(o);
+        continue;
+      }
+      // Never warn about a new row until the previous one is behind the rider.
+      if (!o.warn && d < Math.min(14, this.speed * (o.type === 'bar' ? 0.69 : 1.52))) {
+        o.warn = true;
+        this.emit('warning', { type: o.type, lane: o.lane });
+      }
+      if (d < 0.38) {
+        o.done = true;
+        if (o.type === 'bar' ? this.jump < 0.39 : gap < 0.54) this.strike(o);
+        else if (o.type === 'bar') this.emit('clear');
       }
     }
-    if (
-      this.y > 44 ||
-      this.rocks.some(
-        (rock) =>
-          rock.spikes !== undefined &&
-          Math.abs(rock.spikes - this.x - 1) < 10 &&
-          this.y > rock.y - 10 &&
-          this.y < rock.y + 21,
-      )
-    ) {
-      this.dead = true;
-      this.events.push({ type: 'fall', x: this.x, y: this.y });
-      return;
-    }
-    for (const gem of this.gems) {
-      if (
-        gem.taken ||
-        gem.x < this.x - 9 ||
-        gem.x > this.x + 19 ||
-        gem.y < this.y - 30 ||
-        gem.y > this.y + 1
-      )
-        continue;
-      this.score++;
-      gem.taken = true;
-      this.events.push({ type: 'pebble', x: gem.x, y: gem.y });
-    }
-    while (this.rocks[0].right < this.x - 250) this.rocks.shift();
-    while (this.gems[0]?.x < this.x - 250) this.gems.shift();
-    this.extend();
+    this.fill();
   }
 }
