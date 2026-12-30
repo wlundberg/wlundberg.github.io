@@ -7,6 +7,8 @@
   const panel = document.getElementById('verification');
   const link = panel.querySelector('a');
   const time = panel.querySelector('time');
+  const details = panel.querySelector('.verification-details');
+  const commit = details.querySelector('code');
   let active;
 
   async function read(url, signal) {
@@ -40,9 +42,18 @@
                        : `actions/runs/${run.id}/attempts/${run.run_attempt}`;
     panel.dataset.runNumber = run.run_number;
     panel.dataset.attempt = run.run_attempt;
+    if (!details.classList.contains('refreshed')) {
+      time.before('Last verified ');
+      // Hide the separator when the commit needs its own line.
+      const separator = document.createElement('span');
+      separator.className = 'separator';
+      separator.textContent = '· ';
+      commit.parentElement.replaceChildren(separator, 'Commit ', commit);
+      details.classList.add('refreshed');
+    }
     time.dateTime = date.toISOString();
     time.textContent = date.toLocaleDateString('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
-    panel.querySelector('code').textContent = run.head_sha.slice(0, 7);
+    commit.textContent = run.head_sha.slice(0, 7);
     link.href = `https://github.com/${repo}/${path}`;
     link.querySelector('span').textContent = saved ? 'View saved record' : 'View verification log';
     return true;

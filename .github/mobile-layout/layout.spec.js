@@ -44,7 +44,8 @@ async function checkCitation(page, record, date) {
   await expect(link).toHaveAttribute('href', isSaved ? saved(record) : log(record));
   await expect(link).toHaveAccessibleName(isSaved ? 'View saved record' : 'View verification log');
   await expect(panel.locator('.verification-result')).toHaveText('Verified with Lean 4');
-  await expect(panel.locator('.verification-details')).toHaveText(`${date} · Commit ${record.head_sha.slice(0, 7)}`);
+  await expect(panel.locator('.verification-details')).toHaveText(`Last verified ${date} · Commit ${record.head_sha.slice(0, 7)}`);
+  await expect(panel.locator('time')).toHaveText(date);
   await expect(panel.locator('.passed')).toBeVisible();
   await expect(panel.locator('time:visible')).toHaveCount(1);
   await expect(panel).not.toContainText(/unsuccessful|failed|pending|unavailable/i);
@@ -361,7 +362,7 @@ test('The page keeps its built-in saved citation if neither API provides a verif
   const href = await link.getAttribute('href');
   expect(href).toMatch(/\/blob\/verification-history\/runs\/\d+-\d+\.json$/);
   const details = await panel.locator('.verification-details').innerText();
-  expect(details).toMatch(/\d+ \w+ \d{4} · Commit [a-f0-9]{7}/);
+  expect(details).toMatch(/^\d+ \w+ \d{4} · Commit [a-f0-9]{7}$/);
   await page.route(api, route => route.fulfill({ status: 403 }));
   await page.route(archiveApi, route => route.fulfill({ status: 500 }));
   await afterArchive(page);
