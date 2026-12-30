@@ -173,6 +173,23 @@ test('The theme follows the browser again after switching back to its color sche
   await expect(root).toHaveAttribute('data-theme', 'dark');
 });
 
+async function check3DOverview(overview, layout) {
+  const rings = layout === 'rings';
+  const unit = rings ? 'ring' : 'spiral arm';
+  const sequence = rings ? 'stack of rings' : 'spiral';
+  await expect(overview.first()).toHaveText(
+    `Each ${unit} represents a layer of nine pairwise adjacent vertices. ` +
+    'Layer 0 contains the nine sources, shown as open circles. ' +
+    `Layers 1–9 follow in sequence along the ${sequence}. ` +
+    'The two orange vertices, X and Y, form layer 10 and are the targets.'
+  );
+  await expect(overview.last()).toHaveText(
+    'Edges meet only at shared vertices. Apparent crossings depend on the viewing angle. ' +
+    'Rotate the graph to see how the edges pass one another. ' +
+    'A pebbling move removes two pebbles from one vertex and places one on an adjacent vertex.'
+  );
+}
+
 async function checkGraph(page, layout, activate, dialog) {
   await expect(page.locator('.explorer')).toHaveAttribute('data-layout', layout);
   await expect(page.locator('.explorer .graph')).toBeVisible();
@@ -182,8 +199,7 @@ async function checkGraph(page, layout, activate, dialog) {
     await expect(overview.first()).toContainText('Each numbered arm represents a layer');
     await expect(overview.last()).toContainText('Only marked points are vertices.');
   } else {
-    await expect(overview.first()).toContainText(layout === 'rings' ? 'a ring of nine vertices' : 'a spiral arm of nine vertices');
-    await expect(overview.last()).toContainText('In both 3D views');
+    await check3DOverview(overview, layout);
   }
   await checkLayout(page, layout + ' graph');
   await activate('#reuse-figure');
@@ -194,8 +210,7 @@ async function checkGraph(page, layout, activate, dialog) {
   await expect(page.locator('[data-export="html"]')).toBeVisible();
   if (layout === 'flat') {
     await activate('button[data-layout="spiral"]');
-    await expect(overview.first()).toContainText('a spiral arm of nine vertices');
-    await expect(overview.last()).toContainText('In both 3D views');
+    await check3DOverview(overview, 'spiral');
   }
   await activate('#camera-toggle');
   await expect(page.locator('#camera-controls')).toBeVisible();
