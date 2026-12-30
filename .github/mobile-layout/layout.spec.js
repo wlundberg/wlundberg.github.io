@@ -233,7 +233,7 @@ for (const [device, width, height] of screens) {
         page.on('response', res => {
           if (res.status() >= 400) errors.push(res.url() + ' HTTP ' + res.status());
         });
-        if (path === '/target-pebbling-conjecture/') {
+        if (path === '/' || path === paper) {
           await page.route(api, route => route.fulfill({ json: { workflow_runs: [run] } }));
         }
         const response = await page.goto(path);
@@ -263,12 +263,13 @@ for (const [device, width, height] of screens) {
           expect(gap).toBeLessThan(16);
         }
         if (path === '/') {
-          await activate('#details summary');
-          await expect(page.locator('#details .more')).toBeVisible();
+          await expect(page.locator('#research details, #research [data-corollary]')).toHaveCount(0);
+          await expect(page.locator('#details')).toBeVisible();
+          await expect(page.locator('#details')).toHaveText('All 21 numbered results have been formally verified in Lean 4.');
           const details = page.getByRole('link', { name: 'View paper details' });
           await expect(details).toBeVisible();
+          await expect(details.locator('.icon')).toBeVisible();
           expect(await details.evaluate(link => link.pathname)).toBe(paper);
-          await checkLayout(page, 'expanded result');
         }
         if (path === '/research/') {
           const links = page.locator('#target-pebbling-conjecture .actions a');
@@ -304,15 +305,32 @@ for (const [device, width, height] of screens) {
         if (dialog || layout) await checkGraph(page, layout || 'flat', activate, dialog);
         if (path === '/') {
           await activate('#read-result');
-          await expect(page).toHaveURL('/#details');
-          await expect(page.locator('#details .more')).toBeVisible();
-          await expect(page.locator('nav a[href="#contact"]')).not.toHaveAttribute('aria-current');
+          await expect(page).toHaveURL(paper);
+          await expect(page.locator('#paper-title')).toBeVisible();
+          await expect(page.locator('#proof [data-corollary]')).toBeVisible();
+        } else if (path === paper) {
+          await activate('#read-result');
+          await expect(page).toHaveURL(paper + '#proof');
+          await expect(page.locator('#graph-dialog')).not.toBeVisible();
+          await expect(page.locator('#proof')).toBeFocused();
         }
         expect(errors, 'Browser errors').toEqual([]);
       });
     }
   });
 }
+
+test('Old result bookmarks still lead to the visible Lean summary and paper link', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.route(api, route => route.fulfill({ json: { workflow_runs: [run] } }));
+  await page.goto('/#details');
+  await expect(page.locator('#details')).toBeInViewport();
+  await page.getByRole('link', { name: 'View paper details' }).press('Enter');
+  await expect(page).toHaveURL(paper);
+  await expect(page.locator('#paper-title')).toBeVisible();
+  expect(errors).toEqual([]);
+});
 
 test('A successful main replay links to its exact attempt without a second request', async ({ page }) => {
   const requests = await mockArchive(page);
