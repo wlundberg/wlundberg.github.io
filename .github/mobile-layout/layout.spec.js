@@ -176,6 +176,15 @@ test('The theme follows the browser again after switching back to its color sche
 async function checkGraph(page, layout, activate, dialog) {
   await expect(page.locator('.explorer')).toHaveAttribute('data-layout', layout);
   await expect(page.locator('.explorer .graph')).toBeVisible();
+  const overview = page.locator('[data-part="all"] p:visible');
+  await expect(overview).toHaveCount(2);
+  if (layout === 'flat') {
+    await expect(overview.first()).toContainText('Each numbered arm represents a layer');
+    await expect(overview.last()).toContainText('Only marked points are vertices.');
+  } else {
+    await expect(overview.first()).toContainText(layout === 'rings' ? 'a ring of nine vertices' : 'a spiral arm of nine vertices');
+    await expect(overview.last()).toContainText('In both 3D views');
+  }
   await checkLayout(page, layout + ' graph');
   await activate('#reuse-figure');
   // The graph title is h1 on its own page and h2 inside the dialog.
@@ -183,7 +192,11 @@ async function checkGraph(page, layout, activate, dialog) {
     name: 'Download current view', exact: true, level: dialog ? 3 : 2,
   })).toBeVisible();
   await expect(page.locator('[data-export="html"]')).toBeVisible();
-  if (layout === 'flat') await activate('button[data-layout="spiral"]');
+  if (layout === 'flat') {
+    await activate('button[data-layout="spiral"]');
+    await expect(overview.first()).toContainText('a spiral arm of nine vertices');
+    await expect(overview.last()).toContainText('In both 3D views');
+  }
   await activate('#camera-toggle');
   await expect(page.locator('#camera-controls')).toBeVisible();
   for (const mode of ['layers', 'lanes']) {
@@ -243,6 +256,8 @@ for (const [device, width, height] of screens) {
         await expect(page.locator('.masthead nav, .graph-bar')).toBeVisible();
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
         if (path === '/target-pebbling-conjecture/') {
+          await expect(page.locator('.lead')).toContainText('to guarantee one at each of X and Y simultaneously');
+          await expect(page.locator('#versions [data-figure-five]')).toHaveAttribute('href', /v2\.pdf#page=17&/);
           await checkCitation(page, run, '28 December 2027');
         }
         await checkLayout(page, 'light');

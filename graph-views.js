@@ -7,9 +7,8 @@ function initGraphViews(explorer, saved, onMove) {
   const switcher = explorer.querySelector('.layout-switch');
   const buttons = switcher.querySelectorAll('button');
   const description = document.getElementById('layout-description');
-  const crossingNote = document.getElementById('crossing-note');
-  const flatNote = crossingNote.textContent;
-  const spaceNote = 'In both 3D views, edges meet only at shared vertices. Apparent crossings depend on the viewing angle.';
+  const flatOverview = document.getElementById('flat-overview');
+  const spaceOverview = document.getElementById('space-overview');
   const flatLabel = svg.getAttribute('aria-label');
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   const { cos, sin, PI } = Math;
@@ -73,7 +72,7 @@ function initGraphViews(explorer, saved, onMove) {
   });
 
   const layouts = {
-    flat: {points: flat, angles: [0, 0, 0], text: description.textContent},
+    flat: {points: flat, angles: [0, 0, 0]},
     spiral: {
       points: spiral, angles: [-2.4276, 1.094, -.5], eye: 4500,
       text: 'Layers 0–9 each form a spiral arm of nine vertices.'
@@ -281,8 +280,9 @@ function initGraphViews(explorer, saved, onMove) {
     angles = orientation.slice();
     explorer.dataset.layout = next;
     for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.layout === next));
-    description.textContent = layouts[next].text;
-    crossingNote.textContent = next === 'flat' ? flatNote : spaceNote;
+    if (next !== 'flat') description.textContent = layouts[next].text;
+    flatOverview.hidden = next !== 'flat';
+    spaceOverview.hidden = next === 'flat';
     if (next === 'flat') {
       showControls(false);
       svg.removeAttribute('tabindex');

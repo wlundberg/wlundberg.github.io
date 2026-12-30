@@ -33,12 +33,12 @@
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     })();
   </script>
-  <link rel="stylesheet" href="/style.css?v=26" data-explorer-style>
+  <link rel="stylesheet" href="/style.css?v=28" data-explorer-style>
   <link rel="stylesheet" href="/graph-controls.css?v=9" data-explorer-style>
   <script defer src="/graph-offline.js?v=3"></script>
   <script defer src="/graph.js?v=4"></script>
   <script defer src="/site.js?v=19"></script>
-  <script defer src="/graph-views.js?v=13"></script>
+  <script defer src="/graph-views.js?v=14"></script>
   <script defer src="/graph-share.js?v=2"></script>
   <script defer src="/graph-pdf.js?v=1"></script>
   <script defer src="/graph-export.js?v=3"></script>
@@ -111,8 +111,14 @@
           </div>
           <div class="explanation" aria-live="polite">
             <div data-part="all">
-              <p>Layer&nbsp;0 contains the nine sources (open circles). <span id="layout-description">Layers&nbsp;1–9 follow clockwise, with nine vertices each.</span> Layer&nbsp;9 connects to the orange vertices <i>X</i>&nbsp;and&nbsp;<i>Y</i>.</p>
-              <p class="graph-note"><span id="crossing-note">Crossings add no vertices.</span> On any edge, long or short, a move takes two pebbles from one end and puts one at the other.</p>
+              <div id="flat-overview">
+                <p>Each numbered arm represents a layer of nine pairwise adjacent vertices. Layer&nbsp;0 contains the nine sources, shown as open circles. <span class="keep-together">Layers 1–9</span> follow clockwise. The two orange vertices at the center, <i>X</i>&nbsp;and&nbsp;<i>Y</i>, form layer&nbsp;10 and are the targets.</p>
+                <p class="graph-note">Only marked points are vertices. Edge crossings do not create additional vertices. A pebbling move removes two pebbles from one vertex and places one on an adjacent vertex.</p>
+              </div>
+              <div id="space-overview" hidden>
+                <p>Layer&nbsp;0 contains the nine sources (open circles). <span id="layout-description"></span> Layer&nbsp;9 connects to the orange vertices <i>X</i>&nbsp;and&nbsp;<i>Y</i>.</p>
+                <p class="graph-note">In both 3D views, edges meet only at shared vertices. Apparent crossings depend on the viewing angle. On any edge, long or short, a move takes two pebbles from one end and puts one at the other.</p>
+              </div>
             </div>
             <p data-part="sources" hidden>The nine open circles mark the sources in layer&nbsp;0. Each starts with 240 pebbles, giving 2,160 in total. Every other vertex starts empty.</p>
             <div data-part="layers" hidden>
