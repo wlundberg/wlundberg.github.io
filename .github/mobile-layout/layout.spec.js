@@ -266,7 +266,7 @@ for (const [device, width, height] of screens) {
         if (path === '/') {
           await expect(page.locator('#research details, #research [data-corollary]')).toHaveCount(0);
           await expect(page.locator('#details')).toBeVisible();
-          await expect(page.locator('#details')).toHaveText('All 21 numbered results have been formally verified in Lean 4.');
+          await expect(page.locator('#details')).toHaveText('The disproof has been formally verified in Lean 4.');
           const details = page.getByRole('link', { name: 'View paper details' });
           await expect(details).toBeVisible();
           await expect(details.locator('svg')).toHaveCount(0);
