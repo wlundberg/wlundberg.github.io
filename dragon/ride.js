@@ -1,6 +1,8 @@
-import { Ride, clamp } from './pass.js';
+import { marque, menuLabel } from './arcade.js';
+import { Ride, clamp, sections, width } from './pass.js';
 import { Sound } from './sound.js';
 import { View } from './view.js';
+import { tally } from './tally.js';
 const $ = (id) => document.getElementById(id);
 const stage = $('stage'),
   canvas = $('world'),
@@ -8,8 +10,7 @@ const stage = $('stage'),
   menu = $('menu'),
   action = $('action'),
   guide = $('guide'),
-  stick = $('stick'),
-  leap = $('leap');
+  count = tally($('flock'));
 const motion = matchMedia('(prefers-reduced-motion: reduce)'),
   night = matchMedia('(prefers-color-scheme: dark)');
 function get(k) {
@@ -30,15 +31,13 @@ const audio = new Sound(get('sound') !== 'false');
 let dark = night.matches,
   mode = 'load',
   ride = new Ride(),
-  best = Number(get('distance')) || 0;
+  best = Number(get('record2')) || 0;
 let last = 0,
   frame = 0,
   clock = 0,
   acc = 0,
-  until = 0,
   pointer = null,
-  turn = 0,
-  throttle = 0,
+  target = null,
   wait = 0;
 const held = new Set();
 let view;
@@ -71,23 +70,16 @@ function lighting(value) {
 }
 function release() {
   if (pointer && canvas.hasPointerCapture(pointer.id)) canvas.releasePointerCapture(pointer.id);
-  stick.hidden = true;
+
   pointer = null;
-  turn = throttle = 0;
+  target = null;
 }
-function notice(msg, delay) {
-  $('notice').hidden = false;
-  label($('notice'), msg);
-  until = ride.elapsed + delay;
-}
-const health = [...$('health').children];
 function update() {
   label($('metres'), Math.floor(ride.distance));
-  label($('coins'), ride.coins);
-  health.forEach((v, i) => v.classList.toggle('lost', i >= ride.hp));
-  $('charged').hidden = !ride.shield;
-  if (ride.elapsed > until) $('notice').hidden = true;
-  $('hit').style.opacity = motion.matches ? '0' : String(ride.flash * 2);
+  if (mode === 'play') count(ride.coins, motion.matches);
+  const wipe = mode === 'play' && ride.respawn ? clamp(1.35 - ride.respawn * 2.15, 0, 1) : 0;
+  canvas.style.opacity = String(1 - wipe);
+  $('hit').style.opacity = motion.matches || mode !== 'play' ? '0' : String(ride.flash * 2);
 }
 function state(next) {
   release();
@@ -98,30 +90,41 @@ function state(next) {
     title = mode === 'title',
     paused = mode === 'pause';
   $('loading').hidden = true;
-  document.querySelector('nav').hidden = false;
-  menu.hidden = playing;
-  document.querySelector('footer').hidden = playing;
-  $('stats').hidden = $('pad').hidden = $('pause').hidden = !playing;
+  document.querySelector('nav').hidden = title;
+  $('play').hidden = !title;
+  menu.hidden = playing || title;
+  speaker.hidden = $('light').hidden = playing;
+  $('pause').hidden = !playing;
   $('return').hidden = $('result').hidden = title;
-  $('notice').hidden = true;
-  if (ride.distance > best) {
-    best = Math.floor(ride.distance);
-    save('distance', best);
+  count(ride.coins, motion.matches, true);
+  const won = mode === 'finish',
+    retry = mode === 'end' && ride.section > 0;
+  const seconds = ride.elapsed + ride.penalty;
+  const record = won && (!best || seconds < best);
+  if (record) {
+    best = seconds;
+    save('record2', best);
   }
-  label($('title'), title ? 'Suntrail' : paused ? 'Paused' : 'Ride over');
-  label(
-    $('result'),
-    Math.floor(ride.distance) + ' m   ·   ' + ride.coins + ' sun ring' + (ride.coins === 1 ? '' : 's'),
+  menuLabel(
+    $('title'),
+    title
+      ? 'Suntrail'
+      : paused
+        ? 'Paused'
+        : won
+          ? ride.seals === 3
+            ? 'All seals delivered'
+            : 'Pass crossed'
+          : 'Ride over',
   );
-  label(action.firstElementChild, title ? 'Start ride' : paused ? 'Resume' : 'Ride again');
-  label($('best'), best + ' m');
-  $('personal').style.visibility = best ? 'visible' : 'hidden';
-  label(
-    $('tips'),
-    matchMedia('(any-pointer:coarse)').matches
-      ? 'Drag to steer   ·   Tap to jump'
-      : '←  →   Steer     /     Space   Jump',
-  );
+  const stats = won
+    ? [(record ? 'New best ' : '') + seconds.toFixed(2) + ' s']
+    : [sections[ride.section] + '  ·  ' + Math.floor(ride.distance) + ' m'];
+  stats.push(ride.seals + '/3 seals  ·  ' + ride.coins + (ride.coins === 1 ? ' bird' : ' birds'));
+  if (paused) stats.push(ride.hp + (ride.hp === 1 ? ' life' : ' lives') + (ride.shield ? '  ·  Shield' : ''));
+  if (best && !record) stats.push('Best ' + best.toFixed(2) + ' s');
+  label($('result'), stats.join('\n'));
+  menuLabel(action, paused ? 'Resume' : retry ? 'Retry gate' : 'Ride again');
   last = performance.now();
   acc = 0;
   update();
@@ -133,9 +136,12 @@ function start() {
   audio.unlock();
   soundState();
   if (mode === 'pause') audio.play('resume');
-  else {
+  else if (mode === 'end' && ride.section > 0) {
+    ride.retry();
+    audio.play('resume');
+  } else {
     ride = new Ride();
-    until = 0;
+
     clock = 0;
     audio.play('start');
   }
@@ -147,6 +153,12 @@ function pause() {
   $('pause').blur();
   state('pause');
 }
+marque($('brand'));
+menuLabel($('guideBtn'), 'How to play');
+menuLabel($('return'), 'Title screen');
+menuLabel($('ok'), 'Back');
+menuLabel($('how'), 'How to play');
+$('play').onclick = start;
 action.onclick = start;
 $('pause').onclick = pause;
 speaker.onclick = mute;
@@ -175,6 +187,8 @@ const keys = {
   KeyD: 'right',
   ArrowUp: 'go',
   KeyW: 'go',
+  ShiftLeft: 'go',
+  ShiftRight: 'go',
   ArrowDown: 'slow',
   KeyS: 'slow',
   Space: 'jump',
@@ -182,6 +196,11 @@ const keys = {
 window.addEventListener('keydown', (e) => {
   if (guide.open || e.altKey || e.ctrlKey || e.metaKey || !view) return;
   const key = e.code;
+  if (mode === 'title' && (key === 'Enter' || keys[key])) {
+    e.preventDefault();
+    if (!e.repeat) start();
+    return;
+  }
   if (key === 'KeyM') {
     if (!e.repeat) mute();
     return;
@@ -206,7 +225,9 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   held.add(key);
+  if (['left', 'right'].includes(keys[key])) target = null;
   if (key === 'Space') ride.jump();
+  if (keys[key] === 'go') ride.burst();
 });
 window.addEventListener('keyup', (e) => held.delete(e.code));
 canvas.onpointerdown = (e) => {
@@ -215,64 +236,83 @@ canvas.onpointerdown = (e) => {
     ride.jump();
     return;
   }
-  pointer = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), drag: false };
+  target = null;
+  pointer = {
+    id: e.pointerId,
+    x: e.clientX,
+    y: e.clientY,
+    t: performance.now(),
+    drag: false,
+    anchor: ride.x,
+    swiped: false,
+    startX: e.clientX,
+  };
   canvas.setPointerCapture(e.pointerId);
 };
 function drag(e) {
   if (!pointer || e.pointerId !== pointer.id || mode !== 'play') return;
   const dx = e.clientX - pointer.x,
     dy = pointer.y - e.clientY;
-  if (Math.hypot(dx, dy) > 8) pointer.drag = true;
+  if (Math.hypot(dx, dy) > 5) pointer.drag = true;
   if (!pointer.drag) return;
-  const scale = Math.max(42, Math.min(innerWidth * 0.12, 72));
-  turn = clamp(dx / scale, -1, 1);
-  throttle = clamp(dy / scale, -1, 1);
-  stick.hidden = false;
-  stick.style.left = pointer.x + 'px';
-  stick.style.top = pointer.y + 'px';
-  stick.firstElementChild.style.transform = 'translate(' + turn * 31 + 'px,' + -throttle * 31 + 'px)';
+  // One short thumb sweep spans the path. Don't keep adding steering while stationary.
+  const scale = 9.4 / Math.min(270, innerWidth * 0.53);
+  target = clamp(pointer.anchor + dx * scale, -width(ride.s), width(ride.s));
+  if (Math.abs(target) === width(ride.s)) {
+    pointer.anchor = target;
+    pointer.x = e.clientX;
+  }
+  // A diagonal thumb sweep should steer without an accidental leap.
+  if (Math.abs(e.clientX - pointer.startX) > 24 && Math.abs(dy) < 29) {
+    pointer.startX = e.clientX;
+    pointer.y = e.clientY;
+  }
+  if (dy > 29 && !pointer.swiped) {
+    ride.jump();
+    pointer.swiped = true;
+  }
+  if (dy < -29 && !pointer.swiped) {
+    ride.burst();
+    pointer.swiped = true;
+  }
 }
 canvas.onpointermove = drag;
 canvas.onpointerup = (e) => {
   if (!pointer || e.pointerId !== pointer.id) return;
   drag(e);
   if (!pointer.drag && performance.now() - pointer.t < 380) ride.jump();
+  const aim = target;
   release();
+  target = aim;
 };
 canvas.onpointercancel = canvas.onlostpointercapture = (e) => {
   if (pointer?.id === e.pointerId) release();
 };
 canvas.oncontextmenu = (e) => e.preventDefault();
-leap.onpointerdown = (e) => {
-  if (mode === 'play') {
-    e.preventDefault();
-    ride.jump();
-  }
-};
-leap.onclick = (e) => {
-  if (!e.detail && mode === 'play') ride.jump();
-  leap.blur();
-};
 function input() {
+  if (!pointer && target !== null && Math.abs(target - ride.x) < 0.04) target = null;
   const a = held.has('KeyA') || held.has('ArrowLeft'),
     d = held.has('KeyD') || held.has('ArrowRight');
   return {
-    axis: clamp(Number(d) - Number(a) + turn, -1, 1),
-    boost: held.has('KeyW') || held.has('ArrowUp') || throttle > 0.56,
-    brake: held.has('KeyS') || held.has('ArrowDown') || throttle < -0.56,
+    axis: Number(d) - Number(a),
+    target: target === null ? undefined : target,
+    hold: held.has('Space') || !!pointer?.swiped,
+    brake: held.has('KeyS') || held.has('ArrowDown'),
   };
 }
 function sounds() {
   for (const e of ride.events) {
     if (e === 'coin') audio.play('pebble', ride.coins % 3);
-    else if (e === 'lap') {
-      notice('Pass ' + (ride.lap + 1), 1.6);
+    else if (e === 'gate') {
       audio.play('record');
-    } else {
-      if (e === 'shield') notice('Shield earned', 1.1);
-      if (e === 'save') notice('Shield broken', 0.85);
-      audio.play(e);
-    }
+    } else if (e === 'burst') audio.play('steer');
+    else if (e === 'seal') {
+      audio.play('star');
+    } else if (e === 'smash') {
+      audio.play('smash');
+    } else if (e === 'retry') release();
+    else if (e === 'finish') audio.play('record');
+    else audio.play(e);
   }
   ride.events.length = 0;
 }
@@ -283,22 +323,25 @@ function animate(now) {
     if (mode === 'play') {
       acc += dt;
       const ctrl = input();
-      while (acc >= 1 / 120 && ride.hp) {
+      while (acc >= 1 / 120 && (ride.hp || ride.respawn > 0) && !ride.finished) {
         ride.step(1 / 120, ctrl);
         acc -= 1 / 120;
       }
       clock = ride.elapsed;
       sounds();
-      if (ride.hp <= 0) {
+      if (ride.finished) {
+        wait = now + 380;
+        state('finish');
+      } else if (ride.hp <= 0 && !ride.respawn) {
         wait = now + 350;
-        audio.play(ride.distance > best ? 'record' : 'fall');
+        if (!ride.pit) audio.play('fall');
         ride.flash = 0;
         state('end');
       } else {
         update();
         draw();
       }
-    } else if (mode === 'title' && !motion.matches && now - frame > 33) {
+    } else if (mode === 'title' && !motion.matches && now - frame > 22) {
       clock += Math.min(0.1, (now - frame) / 1000);
       frame = now;
       draw();

@@ -51,6 +51,12 @@ function render(ctx, cue, index) {
   }
 
   switch (cue) {
+    case 'smash':
+      for (let i = 0; i < 7; i++) {
+        tone(280 + i * 32, 55 + i * 8, 0.085, 0.094, 0.014 * i);
+        air(360, 4700, 0.093, 0.24, 0.018 * i, 0.003);
+      }
+      break;
     case 'jump':
       tone(315, 98, 0.074, 0.125);
       tone(203, 562, 0.175, 0.106, 0.008, 0.012, 2.8);

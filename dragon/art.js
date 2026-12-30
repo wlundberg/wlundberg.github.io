@@ -43,10 +43,10 @@ async function loadSurface(name) {
 export function texture(name, normal = false) {
   return maps.get(name + (normal ? '_n' : ''));
 }
-// Keep the loading screen visible until all five texture pairs can be drawn.
-const assets = ['guardian', 'sunring', 'eagle', 'plume', 'bronze'];
-const surfaces = ['pavement', 'grass', 'wall', 'granite', 'slate'];
-export const [guardian, sunring, eagle, plume, bronze] = await Promise.all([
+// Keep the loading screen visible until the terrain textures can be drawn.
+const assets = ['guardian', 'eagle', 'plume', 'bronze'];
+const surfaces = ['grass', 'wall', 'granite'];
+export const [guardian, eagle, plume, bronze] = await Promise.all([
   ...assets.map(carving),
   ...surfaces.flatMap((name) => [loadSurface(name), loadSurface(name + '_n')]),
 ]);

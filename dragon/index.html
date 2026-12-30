@@ -5,18 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta
       name="description"
-      content="Ride a snow lynx freely through the highlands in Suntrail, an original 3D adventure by William Lundberg."
+      content="Carry three lost seals across Vermilion Pass on the back of a snow cat. An original 3D adventure by William Lundberg."
     />
     <meta name="theme-color" content="#141b1a" />
     <title>Suntrail — Vermilion Pass</title>
-    <link rel="preload" href="suntrail.png" as="image" />
-    <link rel="preload" href="LuckiestGuy-Regular.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="preload" href="plumage.svg" as="image" />
     <link rel="icon" href="mark.svg" />
     <link rel="stylesheet" href="valley.css" />
     <script type="module">
-      const logo = new Image();
-      logo.src = 'suntrail.png';
-      Promise.all([import('./ride.js'), logo.decode()]).catch((error) => {
+      import('./ride.js').catch((error) => {
         const panel = document.getElementById('loading');
         if (!panel.hidden)
           panel.textContent = 'The pass could not load. Check your connection and refresh.';
@@ -26,32 +23,24 @@
   </head>
   <body>
     <main id="stage" data-mode="load">
-      <canvas id="world" aria-label="Third-person 3D ride on a snow lynx"></canvas>
+      <canvas id="world" aria-label="Third-person 3D ride on a snow cat"></canvas>
       <div id="wash"></div>
       <div id="hit"></div>
-      <div id="loading" role="status"><img src="mark.svg" alt="" /><span>Vermilion Pass</span></div>
+      <div id="loading" role="status"><img src="plumage.svg" alt="Loading" /></div>
+      <button id="play" hidden aria-label="Play Suntrail">
+        <canvas id="brand" width="780" height="222" aria-hidden="true"></canvas>
+      </button>
       <section id="menu" hidden>
-        <h1 id="title">Suntrail</h1>
+        <h1 id="title"></h1>
         <p id="result" hidden></p>
         <div class="links">
-          <button id="action">
-            <span>Start ride</span>
-          </button>
+          <button id="action"></button>
           <button id="guideBtn">How to play</button>
           <button id="return" hidden>Title screen</button>
         </div>
       </section>
-      <div id="stats" hidden>
-        <div id="health" aria-label="Lives"><i></i><i></i><i></i></div>
-        <div id="tally"><span id="metres">0</span><span class="unit">m</span></div>
-        <div id="pickup">
-          <svg viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="10" />
-            <path d="M12 5Q13 11 17 12Q13 13 12 19Q11 13 7 12Q11 11 12 5" fill="currentColor" /></svg
-          ><span id="coins">0</span><span id="charged" hidden>Shield</span>
-        </div>
-      </div>
-      <div id="notice" role="status" hidden></div>
+      <div id="flock" aria-live="polite"></div>
+      <span id="metres" hidden>0</span>
       <nav aria-label="Ride settings" hidden>
         <button id="light" title="Switch between day and night" aria-label="Switch between day and night">
           <svg viewBox="0 0 24 24">
@@ -69,44 +58,34 @@
             <path class="no" d="M16 9 22 15M22 9 16 15" />
           </svg>
         </button>
-        <button id="pause" aria-label="Pause" title="Pause (P)" hidden>
-          <svg viewBox="0 0 24 24"><path stroke-width="3" d="M8 5V19M16 5V19" /></svg>
-        </button>
+        <button id="pause" aria-label="Pause ride" hidden></button>
       </nav>
-      <div id="pad" hidden>
-        <div id="stick" hidden><i></i></div>
-        <button id="leap" aria-label="Jump">
-          <svg viewBox="0 0 44 44"><path d="M9 29 22 15 35 29M14 18 22 9 30 18" /></svg>
-        </button>
-      </div>
-      <footer hidden>
-        <span id="personal">Best ride &nbsp;<b id="best">0 m</b></span
-        ><span id="tips"></span>
-      </footer>
+
       <dialog id="guide" aria-labelledby="how">
         <button id="close" aria-label="Close instructions">×</button>
         <h2 id="how">How to play</h2>
         <p>
-          Find your own path through the pass. Dodge boulders and diving eagles. Leap over the timber
-          hurdles.
+          Cross the pass. The three jade seals float above the high paths. Bring them all home for a perfect
+          delivery.
         </p>
         <div id="keyboard">
           <p>
-            <b>Hold ← or →</b> to steer. Use ↑ to sprint, ↓ to slow down and Space to jump. WASD also works.
+            <b>← →</b> or <b>A D</b> to steer freely. <b>Space</b> to jump. <b>Shift</b> or <b>↑</b> to
+            dash. Hold <b>↓</b> to slow down.
           </p>
-          <p><b>P</b> pauses the ride. <b>M</b> toggles sound.</p>
+          <p><b>P</b> to pause. <b>M</b> for sound.</p>
         </div>
         <div id="phone">
           <p>
-            <b>Drag sideways</b> to steer. Keep your thumb down to hold a turn. Drag forward to sprint or
-            back to slow down.
+            <b>Drag sideways</b> to steer. <b>Tap or swipe up</b> to jump. <b>Swipe down</b> to dash. While
+            steering, tap with your other thumb to jump. Tap the top edge to pause.
           </p>
-          <p><b>Tap</b> the track or the jump arrow to leap. You can steer and jump together.</p>
         </div>
         <p>
-          Collect ten sun rings to earn a shield. A shield absorbs one hit. Without it, you lose a life and
-          your charge.
+          Jump gaps and timber. Dash through red screens. Dash just before jumping for a longer leap. Dodge
+          the eagles and boulders.
         </p>
+        <p>Twelve gold birds give you a shield. Gates save your progress and restore one life.</p>
         <button id="ok">Got it</button>
       </dialog>
     </main>

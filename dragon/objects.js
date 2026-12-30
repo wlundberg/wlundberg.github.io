@@ -1,4 +1,5 @@
-import { sunring, texture, eagle, plume, bronze } from './art.js';
+import { terrain } from './models.js';
+import { texture, eagle, plume, bronze } from './art.js';
 import * as T from './three.module.min.js';
 import { axis, level, seed, width, deck, bridges, L, tau, clamp, smooth, height, hazardX } from './pass.js';
 import { garden } from './garden.js';
@@ -46,28 +47,31 @@ function model(parent, shape, color, x, y, z, unlit = false) {
 }
 function idol() {
   const loop = new T.Group();
-  const seal = new T.Mesh(
-    sunring,
-    new T.MeshStandardMaterial({
-      vertexColors: true,
-      metalness: 0.18,
-      roughness: 0.25,
-      emissive: '#ff8b12',
-      emissiveIntensity: 0.47,
-    }),
-  );
-  loop.add(seal);
+  const gold = new T.MeshStandardMaterial({
+    vertexColors: true,
+    side: T.DoubleSide,
+    roughness: 0.36,
+    metalness: 0.16,
+    emissive: '#dd7309',
+    emissiveIntensity: 0.49,
+  });
+  for (const name of ['Crane', 'Wing', 'Wing']) {
+    const part = terrain.getObjectByName(name).clone();
+    part.material = gold;
+    if (loop.children.length === 2) part.scale.x = -1;
+    loop.add(part);
+  }
   const light = new T.Sprite(
     new T.SpriteMaterial({
       map: halo,
-      transparent: true,
-      color: '#ff8e0b',
-      opacity: 0.68,
+      color: '#ffbf52',
+      opacity: 0.39,
       depthWrite: false,
+      transparent: true,
       blending: T.AdditiveBlending,
     }),
   );
-  light.scale.setScalar(1.38);
+  light.scale.setScalar(1.34);
   loop.add(light);
   return loop;
 }
@@ -85,25 +89,19 @@ function log(span) {
     brass.castShadow = true;
     root.add(brass);
   }
-  for (let x = 0; x < span - 0.76; x += 2.6) {
-    const arrow = (u) => {
-      for (const d of [-1, 1]) {
-        const chevron = model(
-          root,
-          new T.BoxGeometry(0.49, 0.12, 0.12),
-          '#ffe9a7',
-          u + d * 0.17,
-          0.53,
-          0.416,
-          true,
-        );
-        chevron.rotation.z = (-d * Math.PI) / 4;
-      }
-    };
-    arrow(x);
-    if (x > 0) arrow(-x);
+  for (const sign of [-1, 1]) {
+    for (let i = 0; i < 3; i++) {
+      const cord = model(
+        root,
+        new T.TorusGeometry(0.416 + sign * 0.026, 0.035, 5, 14),
+        i === 1 ? '#64211a' : '#d1974b',
+        sign * (span - 0.79 - 0.08 * i),
+        0.49,
+        0,
+      );
+      cord.rotation.y = Math.PI / 2;
+    }
   }
-
   return root;
 }
 const metal = new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.22, roughness: 0.27 });
@@ -122,6 +120,14 @@ function bird() {
   return { root, wings };
 }
 export function objects(scene) {
+  const splinters = new T.InstancedMesh(
+    new T.BoxGeometry(0.115, 0.69, 0.095),
+    new T.MeshStandardMaterial({ color: '#e38a4a' }),
+    32,
+  );
+  splinters.frustumCulled = false;
+  scene.add(splinters);
+  const piece = new T.Object3D();
   const pools = {},
     counts = {},
     stone = garden('rock', 5),
@@ -144,17 +150,64 @@ export function objects(scene) {
   rockmat.flatShading = false;
   return (ride, t) => {
     for (const key in pools) counts[key] = 0;
+    splinters.count = 0;
     for (const a of ride.items) {
       const d = a.s - ride.s;
       if (d > 78) break;
-      if (d < -5 || (a.used && a.kind === 'sun')) continue;
+      if (d < -7 || (a.used && ['seal', 'sun'].includes(a.kind))) continue;
+      if (a.kind === 'screen' && a.used) {
+        const u = ride.elapsed - a.broken;
+        if (u >= 0 && u < 0.57)
+          for (let k = 0; k < 32; k++) {
+            const sign = k % 2 ? -1 : 1;
+            piece.position.set(
+              axis(a.s) + a.x + sign * (0.09 * (k % 16) + u * (2.5 + 2 * cos(k))),
+              level(a.s, a.x) + 1 + sin(k * 1.35) + u * (4 + 1.6 * cos(k)) - 8 * u * u,
+              -a.s - u * (7 + 3 * cos(k * 0.78)),
+            );
+            piece.rotation.set(k + u * 5, -u * 8, k * u);
+            piece.scale.setScalar(1 - u / 0.57);
+            piece.updateMatrix();
+            splinters.setMatrixAt(k, piece.matrix);
+            splinters.count = k + 1;
+          }
+        splinters.instanceMatrix.needsUpdate = true;
+        continue;
+      }
       const x = hazardX(a, d),
         y = level(a.s, x),
         type = a.kind;
       const element = add(type === 'trunk' ? type + a.r : type, () => {
         if (type === 'hawk') return bird();
         let root;
-        if (type === 'sun') root = coin.clone();
+        if (type === 'sun') {
+          root = coin.clone();
+          root.scale.setScalar(0.76);
+        }
+        if (type === 'screen' || type === 'seal') {
+          root = terrain.getObjectByName(type === 'screen' ? 'Screen' : 'Seal').clone();
+          root.material = new T.MeshStandardMaterial({
+            vertexColors: true,
+            side: T.DoubleSide,
+            roughness: 0.5,
+            emissive: type === 'seal' ? '#187674' : '#090401',
+          });
+          root.castShadow = true;
+          if (type === 'seal') {
+            const spark = new T.Sprite(
+              new T.SpriteMaterial({
+                map: halo,
+                color: '#4afddb',
+                depthWrite: false,
+                transparent: true,
+                opacity: 0.5,
+                blending: T.AdditiveBlending,
+              }),
+            );
+            spark.scale.setScalar(2.4);
+            root.add(spark);
+          }
+        }
         if (type === 'trunk') root = log(a.r);
         if (type === 'rock') root = stone.clone();
         if (type === 'roll') {
@@ -166,11 +219,19 @@ export function objects(scene) {
       const { root } = element;
       root.visible = true;
       root.position.set(axis(a.s) + x, y, -a.s);
-      if (type === 'sun') {
+      if (type === 'screen') root.scale.setScalar(1);
+      if (type === 'seal') {
+        root.position.y += a.y + 0.11 * sin(t * 4);
+        root.rotation.y = 0.56 * sin(t * 2);
+        root.scale.setScalar(1.34);
+      } else if (type === 'sun') {
         root.position.y += a.y + 0.093 * sin(t * 3 + a.s);
-        root.rotation.y = 0.65 * sin(t * 2 + a.s * 0.3);
+        root.rotation.y = 0.34 * sin(t * 2 + a.s * 0.3);
+        const angle = 0.13 + 0.63 * sin(t * 7 + a.s);
+        root.children[1].rotation.z = angle;
+        root.children[2].rotation.z = -angle;
       } else if (type === 'hawk') {
-        root.position.y += 1.38 + smooth((d - 2) / 23) * 5 + 0.2 * cos(t * 5);
+        root.position.y += 1.12 + smooth((d - 2) / 15) * 3.87 + 0.2 * cos(t * 5);
         element.wings.forEach((g, i) => (g.rotation.z = (i * 2 - 1) * (0.18 + 0.51 * sin(t * 11))));
         root.rotation.y = -a.sign * smooth((d - 3) / 10) * 0.75;
       } else if (type === 'rock') root.scale.set(2 * a.r, 3.8 * a.r, 2.4 * a.r);
@@ -179,9 +240,9 @@ export function objects(scene) {
         root.rotation.z = -x / a.r;
         root.position.y += a.r * 0.94;
       }
-      if (type === 'rock' || type === 'roll')
+      if (type === 'rock' || type === 'roll' || type === 'screen')
         root.scale.multiplyScalar(0.001 + 0.999 * smooth((d + 3) / 2.6));
-      if (type !== 'sun') {
+      if (type !== 'sun' && type !== 'seal') {
         const sh = add('shade', () => ({ root: shadow(1, 1) })).root;
         sh.visible = true;
         sh.rotation.z = 0;

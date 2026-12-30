@@ -110,11 +110,11 @@ const paint = `
  vec3 heaven(vec2 p,float dist,float heat){
    float h=max(.0,p.y);
    vec3 zenith=palette(vec3(.048,.269,.573),vec3(.014,.028,.105));
-   vec3 cobalt=palette(vec3(.165,.615,.868),vec3(.049,.110,.269));
-   vec3 rim=palette(vec3(.94,.959,.877),vec3(.337,.389,.637));
+   vec3 cobalt=palette(vec3(.055,.47,.95),vec3(.049,.110,.269));
+   vec3 rim=palette(vec3(.39,.824,.98),vec3(.337,.389,.637));
    vec3 sky=mix(rim,cobalt,smoothstep(.011,.26,h));
    sky=mix(sky,zenith,smoothstep(.215,.71,h));
-   sky=mix(sky,palette(vec3(1.,.809,.55),vec3(.606,.546,.728)),heat*.9);
+   sky=mix(sky,palette(vec3(1.,.809,.55),vec3(.606,.546,.728)),heat*.52);
    // Cloud sheets lit from behind, with a warmer rim on their sun-facing edges.
    vec2 coord=p*vec2(4.4,8.5)+vec2(12.,17.);
    float billow=octave(coord*2.7);
@@ -129,7 +129,7 @@ const paint = `
    cloud=mix(cloud,palette(vec3(1.,.775,.582),vec3(.64,.595,.783)),heat*.7);
    float wisps=octave(coord*vec2(1.4,6.)+shear*.89);
    sky=mix(sky,lit,.48*max(.0,wisps+.16));
-   sky=mix(sky,cloud,coverage);
+   sky=mix(sky,cloud,coverage*.83);
    float streak=atan(p.y-sun.y,p.x-sun.x);
    float rays=sin(streak*12.+sin(streak*17.))*sin(streak*28.)+.61*sin(streak*9.);
    sky+=palette(vec3(.365,.198,.069),vec3(.185,.269,.358))
@@ -160,16 +160,16 @@ const paint = `
    float slope=(tilt*28.+detail*16.)*sign(p.x-sun.x);
    float lit=smoothstep(-.32,.82,slope+folds*1.08+chisel*.91);
    float ledge=smoothstep(.04,.33,chisel*.8-folds*.85+slope*.12);
-   vec3 shadow=palette(vec3(.171,.313,.406),vec3(.07,.114,.231));
-   vec3 stone=palette(vec3(.746,.671,.538),vec3(.296,.388,.517));
-   vec3 ocean=palette(vec3(.012,.203,.239),vec3(.026,.078,.146));
-   vec3 pine=palette(vec3(.411,.567,.282),vec3(.084,.233,.296));
+   vec3 shadow=palette(vec3(.047,.247,.397),vec3(.07,.114,.231));
+   vec3 stone=palette(vec3(.452,.616,.613),vec3(.296,.388,.517));
+   vec3 ocean=palette(vec3(.033,.288,.279),vec3(.026,.078,.146));
+   vec3 pine=palette(vec3(.383,.746,.224),vec3(.084,.233,.296));
    vec3 cliff=mix(shadow,stone,.13+lit*.77);
    cliff*=.928+.39*folds+.45*chisel+.16*field(q*1170.);
    float undergrowth=clamp(.26+ledge*.51+(1.-smoothstep(.0,.038,depth))*.94+folds*.42,.0,1.);
    if(j>0){
      vec3 grass=mix(ocean,pine,lit*.83+.42*chisel+.19*folds);
-     cliff=mix(cliff,grass,undergrowth);
+     cliff=mix(cliff,grass,.26+.74*undergrowth);
    }
    if(j<=1){
      float frost=p.y-.42*depth+.165*chisel+.176*folds-.074*float(j)-.21*max(.0,.6-lit);
@@ -193,8 +193,8 @@ const paint = `
    float veil=(1.-band)*.52+.103;
    float haze=smoothstep(.069,.31,depth+cloudCover*.082);
    float opacity=1.-(1.-veil)*(1.-valley*.86)*(1.-haze*.7);
-   vec3 mist=palette(vec3(.649,.811,.873),vec3(.297,.376,.616));
-   mist=mix(mist,palette(vec3(1.,.859,.703),vec3(.419,.466,.781)),heat*.7+valley*.235);
+   vec3 mist=palette(vec3(.32,.761,.95),vec3(.297,.376,.616));
+   mist=mix(mist,palette(vec3(1.,.859,.703),vec3(.419,.466,.781)),heat*.32+valley*.12);
    vec3 col=mix(cliff,mist,opacity);
    return col;
  }
@@ -280,7 +280,7 @@ export function sky(scene, renderer) {
   renderer.shadowMap.type = T.PCFShadowMap;
   const root = new T.Group();
   scene.add(root);
-  const fog = (scene.fog = new T.FogExp2('#ffefca', 0.0141));
+  const fog = (scene.fog = new T.FogExp2('#ffefca', 0.0126));
   const night = { value: -1 },
     clock = { value: 0 },
     waves = weather(),
@@ -356,11 +356,11 @@ export function sky(scene, renderer) {
     night.value = next;
     layer.draw(changed);
     if (!changed) return;
-    fog.color.set(dark ? '#6574a1' : '#d0d5d0');
-    hemi.color.set(dark ? '#a1bbfd' : '#e6f5ff');
-    hemi.groundColor.set(dark ? '#7b638c' : '#af8778');
-    hemi.intensity = dark ? 1.22 : 1.47;
-    key.color.set(dark ? '#c3e3ff' : '#ffe1aa');
+    fog.color.set(dark ? '#545abb' : '#81ccf9');
+    hemi.color.set(dark ? '#96baff' : '#e6f5ff');
+    hemi.groundColor.set(dark ? '#7b638c' : '#8fa2be');
+    hemi.intensity = dark ? 1.38 : 1.56;
+    key.color.set(dark ? '#c3e3ff' : '#fff0ce');
     key.intensity = dark ? 1.68 : 2.79;
     fill.color.set(dark ? '#ffd4c5' : '#ffd7a3');
     fill.intensity = dark ? 0.55 : 0.83;
