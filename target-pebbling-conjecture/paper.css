@@ -65,6 +65,8 @@
   text-wrap: pretty;
 }
 .paper .reading p + p { margin-top: .88rem }
+#proof h3 { margin: 2rem 0 .58rem; font-size: 1.42rem; break-after: avoid }
+#proof h3:first-child { margin-top: .18rem }
 .reading a { color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 32%, transparent); text-decoration-thickness: 1px; text-underline-offset: .18em }
 .paper .reading .equation { text-align: center; font-size: 1.36rem; font-variant-numeric: lining-nums }
 .reading code { font: .81em var(--mono); overflow-wrap: anywhere }
@@ -113,6 +115,19 @@
   padding: 1.15rem 1.6rem 1.35rem;
 }
 [data-theme="dark"] .coverage { --copper: #ffa47a }
+.target-switch {
+  display: flex; justify-content: center; gap: 1.75rem;
+  width: fit-content; margin: 0 auto .92rem;
+  border-bottom: 1px solid var(--hair);
+}
+.target-switch button {
+  min-height: 2.75rem; padding: 0 .36rem;
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+  color: var(--text); font: 500 .94rem/1.35 var(--sans);
+}
+.target-switch button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent) }
+.target-switch button:hover { color: var(--accent) }
+.target-switch i { font: italic 520 1.13em var(--serif) }
 .coverage-panels { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 4%; max-width: 37.5rem; margin: auto }
 .lane-controls {
   display: flex; align-items: center; justify-content: center;
@@ -145,6 +160,11 @@
 .coverage .lane-hint { margin-bottom: .65rem }
 .coverage figcaption { margin-top: 1.3rem }
 #miss { display:block; font-weight: 520; color: var(--ink); margin-bottom: .26rem }
+@media (forced-colors: active) {
+  .source-grid span { outline: 1px solid CanvasText }
+  .source-grid .dot::before { background: CanvasText; forced-color-adjust: none }
+  .target-switch button[aria-pressed="true"] { text-decoration: underline }
+}
 
 @media (max-width: 1050px) {
   .paper .lead { font-size: 1.035rem; margin-top: 1.3rem }
@@ -184,8 +204,11 @@
   .marginal a { padding: .25rem 0; font-size: .785rem }
   .paper .abstract, .paper .reading > p { font-size: 1.14rem; line-height: 1.52 }
   .paper .reading .equation { font-size: 1.22rem }
+  #proof h3 { margin-top: 1.6rem; font-size: 1.28rem }
   .paper .reading .actions { gap: .2rem 1.05rem }
   .coverage { margin: 1.25rem 0; padding: .6rem .5rem 1.1rem }
+  .target-switch { gap: 1rem; margin-bottom: .7rem }
+  .target-switch button { font-size: .86rem }
   .coverage-panels { gap: 1% }
   .coverage .lane-hint, .coverage figcaption { font-size: .82rem; padding: 0 .35rem }
   .coverage .lane-hint { margin: .45rem auto .3rem }
@@ -209,7 +232,8 @@
 @media print {
   .paper-head { padding: 0 0 1.6rem }
   .paper h1 { font-size: 25pt }
-  .paper .hero-figure figcaption, .paper-links, .coverage button, .coverage .lane-hint { display: none }
+  .paper .hero-figure figcaption, .paper-links, .target-switch, .coverage button, .coverage .lane-hint { display: none }
+  #proof h3 { margin-top: 1rem; font-size: 14pt }
   .paper .spread { padding: 1rem 0; break-inside: auto }
   .marginal { display: flex; gap: 1.5rem; align-items: baseline }
   .marginal h2 { font-size: 17pt; margin-bottom: .35rem }

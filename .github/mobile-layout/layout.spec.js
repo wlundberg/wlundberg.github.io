@@ -131,7 +131,7 @@ async function checkLayout(page, state) {
       if (!el.contains(hit)) issues.push(name(el) + ' blocked by ' + (hit?.tagName || 'viewport'));
     }
     // Even a partial overlap can leave the centers of both controls clickable.
-    const rows = '.masthead, .graph-bar, .layout-switch, .choices, .rotation-tools, .actions, .paper-links, .lane-controls';
+    const rows = '.masthead, .graph-bar, .layout-switch, .choices, .rotation-tools, .actions, .paper-links, .target-switch, .lane-controls';
     for (const row of root.querySelectorAll(rows)) {
       const targets = Array.from(row.querySelectorAll(controls)).filter(visible);
       for (const [i, el] of targets.entries()) {
@@ -297,7 +297,19 @@ for (const [device, width, height] of screens) {
           await expect(page.locator('#coverage')).toBeVisible();
           await activate('#coverage [data-lane="x"][data-step="1"]');
           await expect(page.locator('#x-index')).toHaveText('1');
-          await checkLayout(page, 'updated source grids');
+          await expect(page.locator('#both-grid span').nth(5)).toHaveText('s');
+          await activate('#coverage [data-target="stack"]');
+          await expect(page.locator('#second-terminal')).toHaveText('X');
+          await activate('#coverage [data-lane="y"][data-step="-1"]');
+          await expect(page.locator('#y-index')).toHaveText('0');
+          await expect(page.locator('#both-grid .dot, #both-grid .ring')).toHaveCount(9);
+          await expect(page.locator('#miss')).toContainText('all nine sources');
+          await checkLayout(page, 'two at X');
+          await activate('#coverage [data-target="split"]');
+          await expect(page.locator('#second-terminal')).toHaveText('Y');
+          await expect(page.locator('#both-grid span').nth(5)).toHaveText('s');
+          await expect(page.locator('#miss')).toContainText('row 1, column 2');
+          await checkLayout(page, 'one at each terminal');
         }
         if (dialog) {
           await activate('#cite');
