@@ -58,6 +58,34 @@
 .marginal h2 { font-size: 1.84rem; line-height: 1.24 }
 .marginal a { display: inline-flex; gap: .28rem; align-items: center; padding: .48rem 0; color: var(--accent); font-size: .835rem }
 .marginal .icon { width: .87rem; height: .87rem; stroke-width: 1.8 }
+.film-reuse { margin-top:.4rem }
+.film-reuse summary {
+  display:flex; align-items:center; width:fit-content; min-height:2.75rem;
+  font-size:.875rem; font-weight:490; color:var(--accent); cursor:pointer; list-style:none;
+  -webkit-tap-highlight-color:transparent; touch-action:manipulation;
+}
+.film-reuse summary::-webkit-details-marker { display:none }
+.film-reuse summary::after {
+  content:""; width:.42em; height:.42em; margin:-.2em .15em 0 .55em;
+  border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(45deg);
+}
+.film-reuse[open] summary::after { transform:rotate(225deg); margin-top:.22em }
+.film-reuse summary:hover { text-decoration:underline; text-underline-offset:.24em }
+.film-downloads {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));
+  border-top:1px solid var(--hair); gap:.6rem; padding:.9rem 0 .75rem;
+}
+.film-downloads a {
+  display:flex; align-items:center; justify-content:center; gap:.7rem;
+  border:1px solid var(--hair); border-radius:.5rem; padding:.75rem;
+  color:var(--accent); font-size:.88rem; font-weight:520;
+}
+.film-downloads small {
+  display:block; font-size:.8rem; color:var(--quiet); margin-top:.22rem; font-weight:400;
+}
+.film-downloads a:is(:hover,:focus-visible) { background:var(--highlight); border-color:var(--accent) }
+.film-reuse .figure-credit { font-size:.84rem; line-height:1.6; color:var(--quiet) }
+.film-reuse a[rel=license] { white-space:nowrap }
 .paper .abstract, .paper .reading > p {
   max-width: 37em;
   font: 400 1.24rem/1.56 var(--serif);

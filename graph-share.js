@@ -156,6 +156,12 @@ const graphCamera = (() => {
     opener.hidden = false;
     document.querySelector('.figure-fallback').remove();
   } else {
+    // Standalone links have no dialog opener. Return to a known entry page,
+    // with the paper as the destination for a shared link or a new tab.
+    const from = document.referrer && new URL(document.referrer);
+    if (from && from.origin === location.origin && ['/', '/research/'].includes(from.pathname)) {
+      $('exit-graph').href = from.pathname;
+    }
     restore();
     document.querySelector('.graph-fallback').remove();
     explorer.hidden = false;

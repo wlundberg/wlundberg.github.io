@@ -594,12 +594,13 @@ function initGraphViews(explorer, saved, onMove) {
   }
 
   let previousScroll;
-  function setExpanded(open) {
+  function setExpanded(open, automatic = false) {
     if (expanded === open) return;
     stopInput();
     if (open) previousScroll = [window.scrollY, panel.scrollTop];
     expanded = open;
     panel.toggleAttribute('data-expanded', open);
+    panel.toggleAttribute('data-phone-view', automatic);
     expand.setAttribute('aria-expanded', String(open));
     expand.setAttribute('aria-label', open ? 'Collapse graph' : 'Expand graph');
     expand.querySelector('span').textContent = open ? 'Collapse' : 'Expand';
@@ -613,18 +614,18 @@ function initGraphViews(explorer, saved, onMove) {
     } else setView(view.zoom, view.x, view.y);
     panel.scrollTop = open ? 0 : previousScroll[1];
     if (!open && !panel.matches('dialog')) window.scrollTo({top:previousScroll[0], behavior:'instant'});
-    if (open || !panel.matches('dialog') || panel.open) expand.focus({preventScroll:true});
+    if (!automatic && (open || !panel.matches('dialog') || panel.open)) expand.focus({preventScroll:true});
   }
   expand.addEventListener('click', () => setExpanded(!expanded));
   // A tap on a button can leave focus on the document in mobile Safari.
   document.addEventListener('keydown', e => {
-    if (expanded && e.key === 'Escape') {
+    if (expanded && !panel.hasAttribute('data-phone-view') && e.key === 'Escape') {
       e.preventDefault();
       setExpanded(false);
     }
   });
   panel.addEventListener('cancel', e => {
-    if (!expanded) return;
+    if (!expanded || panel.hasAttribute('data-phone-view')) return;
     e.preventDefault();
     setExpanded(false);
   });
@@ -649,7 +650,10 @@ function initGraphViews(explorer, saved, onMove) {
   // Offline files keep the full frame. Shared links can also specify a crop.
   if (saved && saved.layout !== 'flat') select(saved.layout, false, saved.angles);
   const camera = () => ({layout, angles:angles.slice()});
+  // Choose once on entry so rotating a phone never drops the current view.
+  const phone = matchMedia('(max-width:760px), (pointer:coarse) and (max-width:1024px) and (max-height:520px)');
   camera.restore = ({layout, yaw, pitch, zoom, x, y}) => {
+    if (phone.matches) setExpanded(true, true);
     const defaults = layouts[layout].angles;
     select(layout, false, [yaw ?? defaults[0], pitch ?? defaults[1], defaults[2]]);
     if (layout !== 'flat' && zoom) setView(zoom, x, y);

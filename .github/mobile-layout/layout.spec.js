@@ -195,7 +195,8 @@ async function check3DOverview(overview, layout) {
 // Compare positions within the document so scrolling to tap a tab is harmless.
 async function checkGraphPositions(page, activate) {
   const positions = () => page.locator('.explorer').evaluate(root => {
-    const top = node => node.getBoundingClientRect().top + window.scrollY;
+    const viewer = root.closest('#graph-dialog');
+    const top = node => node.getBoundingClientRect().top + window.scrollY + viewer.scrollTop;
     return ['#graph-title', '.choices', '.explanation', '.graph-links'].map(s => top(root.querySelector(s)));
   });
   const start = await positions();
@@ -380,7 +381,22 @@ for (const [device, width, height] of screens) {
           await activate('#view-graph');
           await expect(page.locator('dialog#graph-dialog')).toBeVisible();
         }
-        if (dialog || layout) await checkGraph(page, layout || 'flat', activate, dialog);
+        if (dialog || layout) {
+          const viewer = page.locator('#graph-dialog');
+          if (device === 'phone') {
+            await expect(viewer).toHaveAttribute('data-phone-view', '');
+            await expect(viewer.locator('.graph-zoom span')).toHaveText('100%');
+            await expect(viewer.locator('.expand-graph')).toBeHidden();
+            const close = page.locator(dialog ? '#graph-dialog .close' : '#exit-graph');
+            await expect(close).toBeInViewport();
+            await expect(close).toHaveCSS('outline-style', 'none');
+            const left = await viewer.locator('.graph-zoom').boundingBox();
+            expect(left.x + left.width).toBeLessThan((await close.boundingBox()).x);
+          } else {
+            await expect(viewer.locator('.graph-zoom')).toBeHidden();
+          }
+          await checkGraph(page, layout || 'flat', activate, dialog);
+        }
         if (path === '/') {
           await activate('#read-result');
           await expect(page).toHaveURL(paper);
@@ -410,7 +426,7 @@ test('The graph opens quietly and the expanded description scrolls with the view
   await page.keyboard.press(includeButtons ? 'Alt+Tab' : 'Tab');
   await expect(panel.locator('.close')).toBeFocused();
   await expect(panel.locator('.close')).toHaveCSS('outline-style', 'solid');
-  await page.getByRole('button', { name: 'Expand graph' }).click();
+  await expect(panel).toHaveAttribute('data-expanded', '');
   const top = selector => panel.locator(selector).evaluate(el => el.getBoundingClientRect().top);
   expect(await top('#graph-title')).toBeLessThan(await top('.graph-properties'));
   expect(await top('.graph-properties')).toBeLessThan(await top('.choices'));
@@ -424,12 +440,52 @@ test('The graph opens quietly and the expanded description scrolls with the view
   await panel.locator('button[data-mode=layers]').click();
   await expect(panel.locator('#layer')).toBeInViewport({ ratio: .99 });
   expect(await panel.evaluate(el => el.scrollTop)).toBe(scroll);
-  await page.getByRole('button', { name: 'Collapse graph' }).click();
   await expect(panel.locator('.close')).toBeInViewport();
+  await panel.locator('.close').click();
+  await expect(panel).toBeHidden();
+  await expect(page).toHaveURL('/');
+  await page.goForward();
+  await expect(panel).toHaveAttribute('data-phone-view', '');
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL('/');
 });
 
-test('Expand the graph, zoom in 2D and keep the selection through rotation and collapse', async ({ page }) => {
+test('A phone opens the standalone graph with a direct return to Research', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/research/');
+  await page.getByText('Interactive graph', { exact: true }).click();
+  await expect(page.locator('.graph-zoom span')).toHaveText('100%');
+  await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(page.locator('.graph-zoom span')).toHaveText('125%');
+  await page.locator('#exit-graph').click();
+  await expect(page).toHaveURL('/research/');
+});
+
+test('The paper offers both video downloads under CC BY 4.0', async ({ page }) => {
+  await page.route(api, route => route.fulfill({ json: { workflow_runs: [run] } }));
+  for (const [width, height] of [[390, 844], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto(paper + '#video');
+    const reuse = page.locator('#video .film-reuse');
+    await expect(reuse.locator('a[download]').first()).toBeHidden();
+    await reuse.locator('summary').click();
+    await expect(reuse.locator('a[download]')).toHaveCount(2);
+    await expect(reuse.locator('a[download]').first()).toHaveAttribute('href', '../assets/video/one-more-pebble.mp4');
+    await expect(reuse.locator('a[download]').last()).toHaveAttribute('href', '../assets/video/one-more-pebble-vertical.mp4');
+    await expect(reuse.locator('[rel=license]')).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/4.0/');
+    await expect(reuse).toContainText('© 2026 William Lundberg');
+    await checkLayout(page, 'video downloads in light mode');
+    await switchToDark(page);
+    await checkLayout(page, 'video downloads in dark mode');
+    await reuse.locator('summary').click();
+    await expect(reuse.locator('a[download]').first()).toBeHidden();
+    await page.locator('#theme').click();
+  }
+});
+
+test('Expand the graph on a tablet and keep the selection through rotation and collapse', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
   await page.goto('/');
   await page.locator('#view-graph').click();
   const graph = page.locator('.explorer .graph');
@@ -450,7 +506,7 @@ test('Expand the graph, zoom in 2D and keep the selection through rotation and c
   await page.locator('button[data-mode=lanes]').click();
   await page.locator('#track').press('ArrowRight');
   await page.locator('[data-camera=fit]').click();
-  await page.setViewportSize({ width: 844, height: 390 });
+  await page.setViewportSize({ width: 1024, height: 768 });
   await expect(page.locator('#track')).toBeInViewport();
   await page.locator('button[data-layout=rings]').click();
   await expect(page.getByRole('button', { name: 'Rotate left' })).toBeVisible();

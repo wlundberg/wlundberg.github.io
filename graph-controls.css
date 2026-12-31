@@ -291,7 +291,7 @@
 /* Start on the viewer. Tab still outlines the close button. */
 #graph-dialog .dialog-body:focus { outline:none }
 html:has(#graph-dialog[data-expanded]) { overflow:hidden }
-.graph-page:has(#graph-dialog[data-expanded]) .graph-bar { display:none }
+.graph-page:has(#graph-dialog[data-expanded]:not([data-phone-view])) .graph-bar { display:none }
 
 /* One scroll surface keeps the regular heading, tabs, text and links in order. */
 #graph-dialog[data-expanded] {
@@ -304,7 +304,27 @@ main#graph-dialog[data-expanded] { display:block }
 #graph-dialog[data-expanded] .dialog-body {
   padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
-#graph-dialog[data-expanded] .close { display:none }
+/* Phones open straight into the viewer. Keep the original close button
+   reachable beside the sticky zoom controls, even while reading below. */
+#graph-dialog[data-phone-view] .expand-graph,
+#graph-dialog[data-expanded]:not([data-phone-view]) .close,
+.graph-bar #exit-graph { display:none }
+#graph-dialog[data-phone-view] .close,
+.graph-page:has([data-phone-view]) .graph-bar {
+  position:fixed; z-index:3; top:calc(env(safe-area-inset-top) + .2rem);
+  right:calc(env(safe-area-inset-right) + .65rem);
+}
+.graph-page:has([data-phone-view]) .graph-bar { display:flex; padding:0; gap:.4rem }
+.graph-page:has([data-phone-view]) .graph-bar a:first-child { display:none }
+.graph-page:has([data-phone-view]) .theme-wrap { margin:0 }
+.graph-page:has([data-phone-view]) #exit-graph {
+  display:inline-grid; width:44px; height:44px; color:var(--quiet); border-radius:50%;
+}
+#exit-graph .icon { width:22px; height:22px }
+@media (max-height:650px) {
+  #graph-dialog[data-phone-view] .close,
+  .graph-page:has([data-phone-view]) .graph-bar { top:env(safe-area-inset-top) }
+}
 [data-expanded] .explorer {
   grid-template-columns:minmax(0,1fr); gap:0; align-items:start;
 }
