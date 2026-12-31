@@ -1,73 +1,61 @@
-/* Keep the original graph as the sizing reference for both previews. */
-.feature { width: min(98%,20.7rem); justify-self: center }
-.feature-stage { position: relative }
-.feature .hero-figure { width: 100% }
-.feature-stage > * { transition: opacity .32s, visibility .32s }
-.feature-stage > [inert] { opacity: 0; visibility: hidden; pointer-events: none }
-.feature-switch {
-  display: grid;
-  grid-template-columns: 1fr 1fr auto;
-  align-items: center;
-  gap: .55rem;
-  margin: 0 auto .8rem;
-  max-width: 16rem;
-  color: var(--quiet);
-  font-size: .865rem;
-  font-weight: 490;
+/* The film's board and the interactive diagram use the same coordinates.
+   Reserve one square so the links below it never move during the dissolve. */
+@media (min-width: 761px) {
+  .intro { grid-template-columns: minmax(0,1fr) 38% }
 }
-.feature-switch button { height: 2.5rem; position: relative }
-.feature-switch button:hover, .feature-switch [aria-pressed=true] { color: var(--accent) }
-.feature-switch [aria-controls]::before, .feature-switch [aria-pressed=true]::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 0;
-  height: 2px;
-  background: var(--hair);
-}
-.feature-switch [aria-pressed=true]::after { background: currentColor; transform-origin: left }
-.feature.cycling [aria-pressed=true]::after { animation: feature-progress 7s linear forwards }
-@keyframes feature-progress { from { transform: scaleX(0) } to { transform: scaleX(1) } }
-.feature .cycle .icon { width: 1rem; height: 1rem; stroke-width: 2.3 }
-.cycling .cycle path:last-child, .feature:not(.cycling) .cycle path:first-child { display: none }
-.feature .cycle path:last-child { stroke-width: 1.8 }
-.feature:is(.offscreen, .background-tab, :has(.feature-stage:focus-within)) [aria-pressed=true]::after,
-body:has(dialog[open]) .feature [aria-pressed=true]::after { animation-play-state: paused }
-@media (hover: hover) {
-  .feature:has(.feature-stage:hover) [aria-pressed=true]::after { animation-play-state: paused }
-}
-#film-preview {
-  position: absolute;
-  inset: 0;
-  width: 100%;
+.feature {
+  justify-self: center;
+  position: relative;
+  width: min(100%,23.5rem);
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   justify-content: center;
-  align-items: center;
-  gap: .8rem;
+  column-gap: clamp(1rem, 2.2vw, 1.65rem);
 }
-.film-name { font: 460 1.45rem/1.1 var(--serif); color: var(--ink); margin-top: .35rem }
-.film-action { color: var(--accent); font: 490 .9rem/1.2 var(--sans) }
-#film-preview:hover .film-action { text-decoration: underline; text-underline-offset: .22em }
-.film-still, .film-still picture, .film-still img {
-  display: block;
+.feature:has(#view-graph:not([hidden]))::before {
+  content: '';
   width: 100%;
-  height: auto;
-  border-radius: .42rem;
-}
-.film-still { position: relative; aspect-ratio: 16/9 }
-.film-still svg {
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  width: clamp(2.6rem, 19%, 4rem);
   aspect-ratio: 1;
-  background: #101725b8;
-  border: 1.5px solid white;
-  fill: white;
-  border-radius: 50%;
-  box-shadow: 0 2px 12px #08102133;
+  margin-bottom: .35rem;
 }
-.play-film:is(:hover, :focus-visible) svg { background: #101725ec }
+.feature .play-film, .feature #view-graph {
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: .38rem;
+  min-height: 2.75rem;
+  color: var(--accent);
+  font: 490 .9rem/1.2 var(--sans);
+  cursor: pointer;
+}
+.feature #view-graph::after { content: none }
+.feature #view-graph:focus-visible { outline: 2px solid currentColor }
+.feature :is(.play-film,#view-graph):is(:hover,:focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: .24em;
+}
+.play-mark { width: 1em; height: 1em; fill: currentColor }
+.feature .icon { width: 1.22em; height: 1.22em }
+.feature .graph, .board-preview {
+  position: absolute;
+  height: auto;
+  aspect-ratio: 1;
+  inset: 0 0 auto;
+  border-radius: 50%;
+  touch-action: pan-y pinch-zoom;
+}
+.board-preview {
+  width: 100%;
+  filter: drop-shadow(0 3px 5px #0e16232e);
+}
+/* 384 SVG units at .015 units per vertex coordinate in the 6.24-unit render. */
+.feature .graph { width: 92.3077%; top: 0; margin-top: 3.84615%; left: 3.84615%; cursor: zoom-in }
+.feature.show-graph .board-preview, .feature:not(.show-graph) .play-film:not([hidden]) + #view-graph .graph {
+  opacity: 0;
+  pointer-events: none;
+}
+.feature.show-graph :is(.graph, .board-preview) { transition: opacity .85s ease-in-out }
+.feature.manual :is(.graph, .board-preview) { transition: opacity .32s ease-in-out }
 #film-dialog {
   width: min(94vw, 72rem, calc((96dvh - 3rem) * 16 / 9));
   max-width: 96vw;
@@ -88,29 +76,52 @@ body:has(dialog[open]) .feature [aria-pressed=true]::after { animation-play-stat
 #pebble-film { display: block; width: 100%; aspect-ratio: 16/9; background: black }
 .vertical-film #pebble-film { aspect-ratio: 9/16 }
 .film-inline { width: 100%; justify-self: center }
-.film-inline .play-film { display: block; width: 100% }
+.film-inline .play-film {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16/9;
+  overflow: hidden;
+  border-radius: .42rem;
+  background: #103c37;
+}
+.film-inline picture, .film-inline img { display: block; width: 100%; height: auto }
+.film-action {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  padding: 3.5rem 1.4rem 1.2rem;
+  font: 500 .97rem/1.4 var(--sans);
+  color: white;
+  background: linear-gradient(transparent, #061614bc);
+}
+.film-action .play-mark { width: 1.15em; height: 1.15em }
+.film-inline .play-film:is(:hover, :focus-visible) .film-action {
+  text-decoration: underline;
+  text-underline-offset: .24em;
+}
 .film-inline #pebble-film { border-radius: .42rem }
 .film-inline.vertical-film { width: min(100%, 39.375svh) }
 .film-info { font-size: .925rem; margin-top: .75rem; color: var(--text) }
 .film-info span { display: block; font-size: .82rem; margin-top: .3rem; color: var(--quiet) }
 @media (max-width: 760px) {
-  .feature { width: min(82%,17.5rem) }
+  .feature { width: min(94%,19.75rem); column-gap: 1.4rem }
   .film-info { margin: 0; text-align: right }
 }
 @media (max-width: 465px), (min-width: 761px) and (max-width: 900px) {
   .paper-links .icon { display: none }
 }
 @media (max-width: 760px) and (orientation: portrait) {
-  .film-still { aspect-ratio: 9/16 }
-  /* The center well sits above the subtitle area in the portrait cut. */
-  .film-still svg { right: 5%; bottom: 21% }
-  #film-preview .film-still { width: 54% }
+  .film-inline .play-film { aspect-ratio: 9/16 }
   .film-inline:has(.play-film:not([hidden])) { width: min(100%,39.375svh) }
+  .film-action { justify-content: center; padding-bottom: 1.6rem }
 }
 @media (prefers-reduced-motion: reduce) {
-  .feature-stage > * { transition: none }
+  .feature:is(.show-graph, .manual) :is(.graph, .board-preview) { transition: none }
 }
 @media print {
-  .feature-switch, #film-preview, #video, .paper-links a[href="#video"] { display: none }
-  #graph-preview { visibility: visible; opacity: 1 }
+  .feature .play-film, #video, .paper-links a[href="#video"] { display: none }
+  .feature #view-graph .graph { opacity: 1 !important }
 }

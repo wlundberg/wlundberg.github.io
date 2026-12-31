@@ -41,7 +41,7 @@
   <link rel="stylesheet" href="../style.css?v=28" data-explorer-style>
   <link rel="stylesheet" href="../graph-controls.css?v=10" data-explorer-style>
   <link rel="stylesheet" href="paper.css?v=16">
-  <link rel="stylesheet" href="../film.css?v=1">
+  <link rel="stylesheet" href="../film.css?v=2">
   <script defer src="../graph-offline.js?v=3"></script>
   <script defer src="../graph.js?v=4"></script>
   <script defer src="../site.js?v=21"></script>
@@ -51,7 +51,7 @@
   <script defer src="../graph-export.js?v=3"></script>
   <script defer src="coverage.js?v=2"></script>
   <script defer src="verification.js?v=7"></script>
-  <script defer src="../film.js?v=1"></script>
+  <script defer src="../film.js?v=2"></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -170,16 +170,17 @@
       <section class="spread" id="video" aria-labelledby="video-heading">
         <div class="marginal">
           <h2 id="video-heading">Video</h2>
-          <div class="film-info">One More Pebble<span>4:14 · English subtitles</span></div>
+          <div class="film-info">One More Pebble<span>English subtitles</span></div>
         </div>
         <div class="film-inline">
           <button class="play-film" type="button" aria-label="Play One More Pebble" hidden>
-            <span class="film-still">
-              <picture>
-                <source media="(max-width: 760px) and (orientation: portrait)" width="810" height="1440" srcset="../assets/video/one-more-pebble-vertical.jpg">
-                <img src="../assets/video/one-more-pebble.jpg" alt="" width="1440" height="810">
-              </picture>
-              <svg aria-hidden="true" viewBox="0 0 32 32"><path d="M11 7 25 16 11 25Z"/></svg>
+            <picture>
+              <source media="(max-width: 760px) and (orientation: portrait)" width="1080" height="1920" srcset="../assets/video/one-more-pebble-vertical.jpg?v=2">
+              <img src="../assets/video/one-more-pebble.jpg?v=2" alt="" width="1920" height="1080">
+            </picture>
+            <span class="film-action">
+              <svg class="play-mark" aria-hidden="true" viewBox="0 0 20 20"><path d="M4.5 3.25q0-1.6 1.4-.8l11.25 6.7q1.35.85 0 1.7L5.9 17.55q-1.4.8-1.4-.8Z"/></svg>
+              Play video
             </span>
           </button>
           <video id="pebble-film" controls playsinline preload="none" aria-label="One More Pebble, with English subtitles">

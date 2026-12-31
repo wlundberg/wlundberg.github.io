@@ -33,49 +33,61 @@
 
   const feature = document.querySelector('.feature');
   if (!feature) return;
-  const controls = feature.querySelector('.feature-switch');
-  const options = controls.querySelectorAll('[aria-controls]');
-  const cycle = controls.querySelector('.cycle');
+  const graph = feature.querySelector('#view-graph');
+  if (graph.hidden) return;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  let inView = true;
+  let timer;
 
-  function select(index) {
-    options.forEach((button, i) => {
-      button.setAttribute('aria-pressed', i === index);
-      document.getElementById(button.getAttribute('aria-controls')).inert = i !== index;
-    });
+  // Make one quiet introduction. Once a visitor takes control, stay there.
+  function showGraph(show, manual = true) {
+    clearTimeout(timer);
+    feature.classList.toggle('manual', manual);
+    feature.classList.toggle('show-graph', show);
   }
-  function automatic(enabled) {
-    feature.classList.toggle('cycling', enabled);
-    const label = (enabled ? 'Pause' : 'Resume') + ' automatic switching';
-    cycle.setAttribute('aria-label', label);
-    cycle.title = label;
+  function schedule() {
+    clearTimeout(timer);
+    if (!inView || document.hidden || motion.matches ||
+        feature.matches('.manual, .show-graph, :focus-within') ||
+        document.querySelector('dialog[open]')) return;
+    timer = setTimeout(() => showGraph(true, false), 6000);
   }
-  // The underline is also the clock. Pausing it freezes both the indicator
-  // and the switch, including while the graph explorer or film is open.
-  options.forEach((button, i) => {
-    button.addEventListener('click', () => {
-      automatic(false);
-      select(i);
+  for (const control of [play, graph]) {
+    const preview = () => showGraph(control === graph);
+    control.addEventListener('focus', preview);
+    control.addEventListener('click', preview);
+    control.addEventListener('pointerover', event => {
+      if (event.pointerType !== 'mouse') return;
+      // Let the reader inspect the artwork. Hovering a link previews its view.
+      if (event.target.closest('.board-preview, .graph')) clearTimeout(timer);
+      else preview();
     });
-    button.addEventListener('animationend', event => {
-      if (event.animationName === 'feature-progress' && feature.classList.contains('cycling')) {
-        select(1 - i);
-      }
-    });
+    control.addEventListener('pointerleave', schedule);
+  }
+  let swipe;
+  feature.addEventListener('pointerdown', event => {
+    if (event.pointerType === 'touch') swipe = [event.clientX, event.clientY];
   });
-  cycle.addEventListener('click', () => automatic(!feature.classList.contains('cycling')));
-  motion.addEventListener('change', () => automatic(!motion.matches));
+  feature.addEventListener('pointercancel', () => { swipe = null; });
+  feature.addEventListener('pointerup', event => {
+    if (!swipe) return;
+    const dx = event.clientX - swipe[0], dy = event.clientY - swipe[1];
+    swipe = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > 1.5 * Math.abs(dy)) {
+      showGraph(dx < 0);
+    }
+  });
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(([entry]) => {
-      feature.classList.toggle('offscreen', !entry.isIntersecting);
-    }).observe(feature);
+      inView = entry.intersectionRatio >= .5;
+      schedule();
+    }, {threshold: .5}).observe(feature);
   }
-  function tabVisibility() {
-    feature.classList.toggle('background-tab', document.hidden);
+  document.addEventListener('visibilitychange', schedule);
+  motion.addEventListener('change', schedule);
+  for (const modal of document.querySelectorAll('dialog')) {
+    modal.addEventListener('toggle', schedule);
   }
-  document.addEventListener('visibilitychange', tabVisibility);
-  tabVisibility();
-  controls.hidden = false;
   play.hidden = false;
-  automatic(!motion.matches);
+  schedule();
 })();
