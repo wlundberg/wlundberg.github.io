@@ -39,10 +39,12 @@ async function mockArchive(page) {
 
 async function checkCitation(page, record, date) {
   const panel = page.locator('#verification');
-  const isSaved = !!record.verified_at_utc;
-  const link = panel.getByRole('link');
-  await expect(link).toHaveAttribute('href', isSaved ? saved(record) : log(record));
-  await expect(link).toHaveAccessibleName(isSaved ? 'View saved record' : 'View verification log');
+  await expect(panel.locator('.log-link')).toHaveAttribute('href', log(record));
+  await expect(panel.locator('.log-link')).toHaveAccessibleName(new RegExp('Run #' + record.run_number + '.*log'));
+  const link = panel.locator('.record-link');
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAccessibleName(/^Saved record/);
+  if (record.verified_at_utc) await expect(link).toHaveAttribute('href', saved(record));
   await expect(panel.locator('.verification-result')).toHaveText('Verified with Lean 4');
   await expect(panel.locator('.verification-details')).toHaveText(`Last verified ${date} · Commit ${record.head_sha.slice(0, 7)}`);
   await expect(panel.locator('time')).toHaveText(date);
@@ -284,6 +286,7 @@ for (const [device, width, height] of screens) {
         });
         if (path === '/' || path === paper) {
           await page.route(api, route => route.fulfill({ json: { workflow_runs: [run] } }));
+          await mockArchive(page);
         }
         const response = await page.goto(path);
         expect(response.status()).toBe(200);
@@ -295,6 +298,9 @@ for (const [device, width, height] of screens) {
           await expect(page.locator('.lead')).toContainText('to guarantee one at each of X and Y simultaneously');
           await expect(page.locator('#versions [data-figure-five]')).toHaveAttribute('href', /v2\.pdf#page=17&/);
           await checkCitation(page, run, '28 December 2027');
+          await activate('.proof-checks summary');
+          await expect(page.locator('.proof-checks tbody a')).toHaveCount(9);
+          await expect(page.locator('.proof-checks tfoot a')).toHaveText('Both statements matched');
         }
         await checkLayout(page, 'light');
         await switchToDark(page);
@@ -494,14 +500,39 @@ test('Old result bookmarks lead to the Lean summary and a direct link to the pro
   expect(errors).toEqual([]);
 });
 
-test('A successful main replay links to its exact attempt without a second request', async ({ page }) => {
+test('A newer run log keeps the last saved record while the archive catches up', async ({ page }) => {
   const requests = await mockArchive(page);
   for (const event of ['push', 'schedule', 'workflow_dispatch']) {
     const latest = { ...run, event, run_attempt: 2 };
     await page.route(api, route => route.fulfill({ json: { workflow_runs: [latest, run] } }), { times: 1 });
-    await page.goto(paper);
+    await afterArchive(page);
     await checkCitation(page, latest, '28 December 2027');
+    await expect(page.locator('.record-link')).toHaveAttribute('href', saved(archived));
+    await expect(page.locator('.record-link')).toHaveAccessibleName('Saved record #114');
   }
+  expect(requests).toHaveLength(3);
+});
+
+test('A matching saved record and the log stay accessible together', async ({ page }) => {
+  const match = { ...run, verified_at_utc: '2027-12-28T23:58:00Z' };
+  await page.route(api, route => route.fulfill({ json: { workflow_runs: [run] } }));
+  await page.route(archiveApi, route => route.fulfill({ json: match }));
+  await afterArchive(page);
+  await checkCitation(page, match, '28 December 2027');
+  await expect(page.locator('.record-link')).toHaveAccessibleName('Saved record');
+  await expect(page.locator('.verification-details time')).toHaveAttribute('datetime', '2027-12-28T23:58:00.000Z');
+});
+
+test('The built-in run keeps both links without querying its archive again', async ({ page }) => {
+  const current = { ...run, id: 52646488420, run_number: 14, head_sha: '6c271051f92fc2c0b21118b6942d5f9431e20062',
+    updated_at: '2026-12-30T00:40:40Z', verified_at_utc: '2026-12-30T00:40:36Z' };
+  const requests = await mockArchive(page);
+  await page.route(api, route => route.fulfill({ json: { workflow_runs: [current] } }));
+  const response = page.waitForResponse(api);
+  await page.goto(paper);
+  await (await response).finished();
+  await checkCitation(page, current, '30 December 2026');
+  await expect(page.locator('.record-link')).toHaveAccessibleName('Saved record');
   expect(requests).toEqual([]);
 });
 
@@ -543,6 +574,9 @@ test('A failed retry can still cite a saved first attempt until another attempt 
   Object.assign(retry, { run_attempt: 3, conclusion: 'success' });
   await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
   await checkCitation(page, retry, '1 January 2028');
+  await expect(page.locator('.record-link')).toHaveAttribute('href', saved(first));
+  await expect(page.locator('.record-link')).toHaveAccessibleName('Saved record #116 · attempt 1');
+  await expect(page.locator('.log-link')).toHaveAccessibleName('Run #116 · attempt 3 log');
 });
 
 test('A missing or invalid saved pass cannot overwrite a live pass', async ({ page }) => {
@@ -565,11 +599,13 @@ test('The page keeps its built-in saved citation if neither API provides a verif
     { times: 1 });
   await page.goto(paper);
   const panel = page.locator('#verification');
-  const link = panel.getByRole('link');
+  const link = panel.locator('.record-link');
+  const logHref = await panel.locator('.log-link').getAttribute('href');
+  expect(logHref).toMatch(/\/actions\/runs\/\d+\/attempts\/\d+$/);
   const href = await link.getAttribute('href');
   expect(href).toMatch(/\/blob\/verification-history\/runs\/\d+-\d+\.json$/);
   const details = await panel.locator('.verification-details').innerText();
-  expect(details).toMatch(/^\d+ \w+ \d{4} · Commit [a-f0-9]{7}$/);
+  expect(details).toMatch(/^Last verified \d+ \w+ \d{4} · Commit [a-f0-9]{7}$/);
   await page.route(api, route => route.fulfill({ status: 403 }));
   await page.route(archiveApi, route => route.fulfill({ status: 500 }));
   await afterArchive(page);
@@ -577,6 +613,7 @@ test('The page keeps its built-in saved citation if neither API provides a verif
   await expect(panel.locator('.verification-details')).toHaveText(details);
   await expect(panel.locator('.passed')).toBeVisible();
   await expect(link).toHaveAttribute('href', href);
+  await expect(panel.locator('.log-link')).toHaveAttribute('href', logHref);
   await expect(page.getByRole('link', { name: 'Verification history' })).toBeVisible();
 });
 

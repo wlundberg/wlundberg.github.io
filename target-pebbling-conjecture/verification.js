@@ -5,10 +5,10 @@
   const runsUrl = `${api}/actions/workflows/lean.yml/runs?branch=main&per_page=10`;
   const archiveUrl = `${api}/contents/last-success.json?ref=verification-history`;
   const panel = document.getElementById('verification');
-  const link = panel.querySelector('a');
+  const record = panel.querySelector('.record-link');
+  const log = panel.querySelector('.log-link');
   const time = panel.querySelector('time');
-  const details = panel.querySelector('.verification-details');
-  const commit = details.querySelector('code');
+  const commit = panel.querySelector('.verification-details code');
   let active;
 
   async function read(url, signal) {
@@ -21,6 +21,22 @@
   }
 
   const positive = n => Number.isSafeInteger(n) && n > 0;
+  const order = (run, element) => run.run_number - Number(element.dataset.runNumber)
+    || run.run_attempt - Number(element.dataset.attempt);
+  const track = (element, run) => {
+    element.dataset.runNumber = run.run_number;
+    element.dataset.attempt = run.run_attempt;
+  };
+
+  function labelLinks() {
+    const sameRun = panel.dataset.runNumber === record.dataset.runNumber;
+    const sameAttempt = sameRun && panel.dataset.attempt === record.dataset.attempt;
+    const suffix = element => '#' + element.dataset.runNumber +
+      (sameRun && !sameAttempt ? ' · attempt ' + element.dataset.attempt : '');
+    record.querySelector('span').textContent = sameAttempt ? 'Saved record' : 'Saved record ' + suffix(record);
+    log.querySelector('span').textContent = 'Run ' + suffix(panel) + ' log';
+  }
+
   function cite(run, saved) {
     if (run?.status !== 'completed' || run.conclusion !== 'success' ||
         !['push', 'workflow_dispatch', 'schedule'].includes(run.event) ||
@@ -32,30 +48,19 @@
     const date = new Date(stamp.replace(/(\.\d{3})\d+/, '$1'));
     if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== stamp.slice(0, 10)) return false;
 
-    // Match the publisher's ordering. A delayed archive must never displace a newer citation.
-    const number = Number(panel.dataset.runNumber);
-    const attempt = Number(panel.dataset.attempt);
-    if (run.run_number < number) return false;
-    if (run.run_number === number && (run.run_attempt < attempt || (saved && run.run_attempt === attempt))) return false;
-
-    const path = saved ? `blob/verification-history/runs/${run.id}-${run.run_attempt}.json`
-                       : `actions/runs/${run.id}/attempts/${run.run_attempt}`;
-    panel.dataset.runNumber = run.run_number;
-    panel.dataset.attempt = run.run_attempt;
-    if (!details.classList.contains('refreshed')) {
-      time.before('Last verified ');
-      // Hide the separator when the commit needs its own line.
-      const separator = document.createElement('span');
-      separator.className = 'separator';
-      separator.textContent = '· ';
-      commit.parentElement.replaceChildren(separator, 'Commit ', commit);
-      details.classList.add('refreshed');
+    // Publication can lag behind Actions. Advance the two links independently.
+    if (saved && order(run, record) > 0) {
+      track(record, run);
+      record.href = `https://github.com/${repo}/blob/verification-history/runs/${run.id}-${run.run_attempt}.json`;
     }
-    time.dateTime = date.toISOString();
-    time.textContent = date.toLocaleDateString('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
-    commit.textContent = run.head_sha.slice(0, 7);
-    link.href = `https://github.com/${repo}/${path}`;
-    link.querySelector('span').textContent = saved ? 'View saved record' : 'View verification log';
+    if (order(run, panel) > 0 || (saved && order(run, panel) === 0)) {
+      track(panel, run);
+      time.dateTime = date.toISOString();
+      time.textContent = date.toLocaleDateString('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
+      commit.textContent = run.head_sha.slice(0, 7);
+      log.href = `https://github.com/${repo}/actions/runs/${run.id}/attempts/${run.run_attempt}`;
+    }
+    labelLinks();
     return true;
   }
 
@@ -71,7 +76,7 @@
         const runs = data.workflow_runs.filter(run => run?.head_branch === 'main' &&
           run.head_repository?.full_name === repo && run.event !== 'pull_request');
         const index = runs.findIndex(run => cite(run, false));
-        if (index === 0) return;
+        if (index === 0 && order(runs[0], record) === 0 && order(runs[0], panel) === 0) return;
       }
       // A retry can obscure a successful earlier attempt, and old logs can expire.
       const saved = await read(archiveUrl, controller.signal);
