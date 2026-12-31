@@ -392,6 +392,31 @@ for (const [device, width, height] of screens) {
   });
 }
 
+test('Homepage loops from the video preview to the graph and back, including after exploration', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.clock.install();
+  await page.goto('/');
+  const feature = page.locator('.feature');
+  const board = feature.locator('.board-preview');
+  const diagram = feature.locator('.graph');
+  await expect(board).toBeInViewport();
+  await expect(diagram).toHaveCSS('pointer-events', 'none');
+  await page.clock.fastForward(7500);
+  await expect(board).toHaveCSS('pointer-events', 'none');
+  await page.clock.fastForward(7500);
+  await expect(diagram).toHaveCSS('pointer-events', 'none');
+
+  await page.locator('#view-graph').press('Enter');
+  await expect(page.locator('#graph-dialog')).toBeVisible();
+  await page.clock.fastForward(7500);
+  await expect(board).toHaveCSS('pointer-events', 'none');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#graph-dialog')).toBeHidden();
+  await expect(page).toHaveURL('/');
+  await page.clock.fastForward(7500);
+  await expect(diagram).toHaveCSS('pointer-events', 'none');
+});
+
 test('Old result bookmarks lead to the Lean summary and a direct link to the proof idea', async ({ page }) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));

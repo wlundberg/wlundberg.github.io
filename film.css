@@ -36,6 +36,15 @@
 }
 .play-mark { width: 1em; height: 1em; fill: currentColor }
 .feature .icon { width: 1.22em; height: 1.22em }
+/* Reveal the diagram through the wood, from the two targets to the rim.
+   A single feathered mask runs in reverse when the board returns. */
+@property --reveal {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: -42%;
+}
+.feature { --dissolve: 1.7s cubic-bezier(.42,0,.58,1) }
+.feature.manual { --dissolve: .48s ease-in-out }
 .feature .graph, .board-preview {
   position: absolute;
   height: auto;
@@ -43,19 +52,24 @@
   inset: 0 0 auto;
   border-radius: 50%;
   touch-action: pan-y pinch-zoom;
+  transition: transform var(--dissolve), opacity var(--dissolve), --reveal var(--dissolve);
 }
 .board-preview {
+  z-index: 1;
   width: 100%;
   filter: drop-shadow(0 3px 5px #0e16232e);
 }
 /* 384 SVG units at .015 units per vertex coordinate in the 6.24-unit render. */
 .feature .graph { width: 92.3077%; top: 0; margin-top: 3.84615%; left: 3.84615%; cursor: zoom-in }
-.feature.show-graph .board-preview, .feature:not(.show-graph) .play-film:not([hidden]) + #view-graph .graph {
-  opacity: 0;
-  pointer-events: none;
+.feature.show-graph :is(.graph, .board-preview) { transform: scale(1.035) }
+.feature:not(.show-graph) .play-film:not([hidden]) + #view-graph .graph,
+.feature.show-graph .board-preview { pointer-events: none }
+.feature.radial .board-preview {
+  mask-image: radial-gradient(circle closest-side,
+    transparent calc(var(--reveal) - 42%), #000 calc(var(--reveal) + 42%));
 }
-.feature.show-graph :is(.graph, .board-preview) { transition: opacity .85s ease-in-out }
-.feature.manual :is(.graph, .board-preview) { transition: opacity .32s ease-in-out }
+.feature.show-graph .board-preview { --reveal: 142% }
+.feature.show-graph:not(.radial) .board-preview { opacity: 0 }
 #film-dialog {
   width: min(94vw, 72rem, calc((96dvh - 3rem) * 16 / 9));
   max-width: 96vw;
@@ -119,7 +133,8 @@
   .film-action { justify-content: center; padding-bottom: 1.6rem }
 }
 @media (prefers-reduced-motion: reduce) {
-  .feature:is(.show-graph, .manual) :is(.graph, .board-preview) { transition: none }
+  .feature :is(.graph, .board-preview) { transition: none }
+  .feature.show-graph :is(.graph, .board-preview) { transform: none }
 }
 @media print {
   .feature .play-film, #video, .paper-links a[href="#video"] { display: none }

@@ -37,56 +37,87 @@
   if (graph.hidden) return;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let inView = true;
+  let hovering = false;
+  let keyboardFocus = false;
+  let swipe;
   let timer;
 
-  // Make one quiet introduction. Once a visitor takes control, stay there.
-  function showGraph(show, manual = true) {
-    clearTimeout(timer);
-    feature.classList.toggle('manual', manual);
-    feature.classList.toggle('show-graph', show);
+  // Keep one timer for both directions. Interaction only pauses this loop.
+  function paused() {
+    return motion.matches || document.hidden || !inView || hovering || swipe ||
+      keyboardFocus || document.querySelector('dialog[open]');
   }
   function schedule() {
     clearTimeout(timer);
-    if (!inView || document.hidden || motion.matches ||
-        feature.matches('.manual, .show-graph, :focus-within') ||
-        document.querySelector('dialog[open]')) return;
-    timer = setTimeout(() => showGraph(true, false), 6000);
+    if (paused()) return;
+    timer = setTimeout(() => {
+      if (!paused()) preview(!feature.classList.contains('show-graph'), false);
+    }, 7000);
   }
+  function preview(showGraph, manual = true) {
+    feature.classList.toggle('manual', manual);
+    feature.classList.toggle('show-graph', showGraph);
+    schedule();
+  }
+
   for (const control of [play, graph]) {
-    const preview = () => showGraph(control === graph);
-    control.addEventListener('focus', preview);
-    control.addEventListener('click', preview);
+    const select = () => preview(control === graph);
+    control.addEventListener('focus', () => {
+      keyboardFocus = control.matches(':focus-visible');
+      select();
+    });
+    control.addEventListener('click', select);
     control.addEventListener('pointerover', event => {
       if (event.pointerType !== 'mouse') return;
-      // Let the reader inspect the artwork. Hovering a link previews its view.
-      if (event.target.closest('.board-preview, .graph')) clearTimeout(timer);
-      else preview();
+      hovering = true;
+      clearTimeout(timer);
+      if (!event.target.closest('.board-preview, .graph')) select();
     });
-    control.addEventListener('pointerleave', schedule);
+    control.addEventListener('pointerleave', event => {
+      if (event.pointerType !== 'mouse') return;
+      hovering = false;
+      schedule();
+    });
   }
-  let swipe;
-  feature.addEventListener('pointerdown', event => {
-    if (event.pointerType === 'touch') swipe = [event.clientX, event.clientY];
+  feature.addEventListener('focusout', () => {
+    keyboardFocus = false;
+    schedule();
   });
-  feature.addEventListener('pointercancel', () => { swipe = null; });
+  feature.addEventListener('pointerdown', event => {
+    if (event.pointerType !== 'touch') return;
+    swipe = [event.clientX, event.clientY];
+    clearTimeout(timer);
+  });
+  feature.addEventListener('pointercancel', () => {
+    swipe = null;
+    schedule();
+  });
   feature.addEventListener('pointerup', event => {
     if (!swipe) return;
     const dx = event.clientX - swipe[0], dy = event.clientY - swipe[1];
     swipe = null;
-    if (Math.abs(dx) > 40 && Math.abs(dx) > 1.5 * Math.abs(dy)) {
-      showGraph(dx < 0);
-    }
+    if (Math.abs(dx) > 40 && Math.abs(dx) > 1.5 * Math.abs(dy)) preview(dx < 0);
+    else schedule();
   });
+
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(([entry]) => {
-      inView = entry.intersectionRatio >= .5;
+      inView = entry.isIntersecting;
       schedule();
-    }, {threshold: .5}).observe(feature);
+    }).observe(feature);
   }
   document.addEventListener('visibilitychange', schedule);
   motion.addEventListener('change', schedule);
   for (const modal of document.querySelectorAll('dialog')) {
     modal.addEventListener('toggle', schedule);
+    modal.addEventListener('close', () => {
+      // A dialog restores focus to its opener, even after a mouse click.
+      keyboardFocus = false;
+      schedule();
+    });
+  }
+  if ('registerProperty' in CSS && CSS.supports('mask-image', 'radial-gradient(black, transparent)')) {
+    feature.classList.add('radial');
   }
   play.hidden = false;
   schedule();
