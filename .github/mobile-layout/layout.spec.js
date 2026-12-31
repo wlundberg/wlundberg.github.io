@@ -401,19 +401,21 @@ test('Homepage loops from the video preview to the graph and back, including aft
   const diagram = feature.locator('.graph');
   await expect(board).toBeInViewport();
   await expect(diagram).toHaveCSS('pointer-events', 'none');
-  await page.clock.fastForward(7500);
+  await page.clock.fastForward(4400);
+  await expect(diagram).toHaveCSS('pointer-events', 'none');
+  await page.clock.fastForward(700);
   await expect(board).toHaveCSS('pointer-events', 'none');
-  await page.clock.fastForward(7500);
+  await page.clock.fastForward(5100);
   await expect(diagram).toHaveCSS('pointer-events', 'none');
 
   await page.locator('#view-graph').press('Enter');
   await expect(page.locator('#graph-dialog')).toBeVisible();
-  await page.clock.fastForward(7500);
+  await page.clock.fastForward(5100);
   await expect(board).toHaveCSS('pointer-events', 'none');
   await page.keyboard.press('Escape');
   await expect(page.locator('#graph-dialog')).toBeHidden();
   await expect(page).toHaveURL('/');
-  await page.clock.fastForward(7500);
+  await page.clock.fastForward(5100);
   await expect(diagram).toHaveCSS('pointer-events', 'none');
 });
 

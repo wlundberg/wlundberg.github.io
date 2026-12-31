@@ -52,9 +52,11 @@
     if (paused()) return;
     timer = setTimeout(() => {
       if (!paused()) preview(!feature.classList.contains('show-graph'), false);
-    }, 7000);
+    }, 5000);
   }
   function preview(showGraph, manual = true) {
+    // Start transitions on the first change, so the diagram never flashes on load.
+    feature.classList.add('cycling');
     feature.classList.toggle('manual', manual);
     feature.classList.toggle('show-graph', showGraph);
     schedule();
@@ -115,9 +117,6 @@
       keyboardFocus = false;
       schedule();
     });
-  }
-  if ('registerProperty' in CSS && CSS.supports('mask-image', 'radial-gradient(black, transparent)')) {
-    feature.classList.add('radial');
   }
   play.hidden = false;
   schedule();
