@@ -41,6 +41,7 @@
   <link rel="stylesheet" href="../style.css?v=28" data-explorer-style>
   <link rel="stylesheet" href="../graph-controls.css?v=10" data-explorer-style>
   <link rel="stylesheet" href="paper.css?v=16">
+  <link rel="stylesheet" href="../film.css?v=1">
   <script defer src="../graph-offline.js?v=3"></script>
   <script defer src="../graph.js?v=4"></script>
   <script defer src="../site.js?v=21"></script>
@@ -50,6 +51,7 @@
   <script defer src="../graph-export.js?v=3"></script>
   <script defer src="coverage.js?v=2"></script>
   <script defer src="verification.js?v=7"></script>
+  <script defer src="../film.js?v=1"></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -132,6 +134,10 @@
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19c3-1.5 5.5-4.8 5.5-9V6H3v6.5h5.8M14.4 19c3-1.5 5.6-4.8 5.6-9V6h-6.5v6.5h5.8"/></svg>
               Cite
             </button>
+            <a href="#video">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 4 13 8-13 8Z"/></svg>
+              Video
+            </a>
           </div>
         </div>
         <figure class="hero-figure">
@@ -159,6 +165,29 @@
           <a href="https://hexagonmath.org/2612.08613v2">Hexagon 2612.08613v2 <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
         </div>
         <p class="abstract">Herscovici, Hester, and Hurlbert conjectured that among all pebbling targets of a given positive size on a connected graph, the maximum pebbling number is attained by a target supported on one vertex. We disprove this conjecture and its strong form. The smallest example in this paper has 92 vertices, 493 edges and diameter 10. Every configuration of 2,159 pebbles can deliver two pebbles to any prescribed vertex, yet a configuration of 2,160 pebbles cannot deliver one pebble to each of two specified vertices simultaneously. We give three infinite families of counterexamples. In the nine-source family the additive gap grows at least exponentially in the diameter, and the lower limit of the ratio of the split and stacked thresholds is at least 18/17. We formalize these results in Lean&nbsp;4.</p>
+      </section>
+
+      <section class="spread" id="video" aria-labelledby="video-heading">
+        <div class="marginal">
+          <h2 id="video-heading">Video</h2>
+          <div class="film-info">One More Pebble<span>4:14 · English subtitles</span></div>
+        </div>
+        <div class="film-inline">
+          <button class="play-film" type="button" aria-label="Play One More Pebble" hidden>
+            <span class="film-still">
+              <picture>
+                <source media="(max-width: 760px) and (orientation: portrait)" width="810" height="1440" srcset="../assets/video/one-more-pebble-vertical.jpg">
+                <img src="../assets/video/one-more-pebble.jpg" alt="" width="1440" height="810">
+              </picture>
+              <svg aria-hidden="true" viewBox="0 0 32 32"><path d="M11 7 25 16 11 25Z"/></svg>
+            </span>
+          </button>
+          <video id="pebble-film" controls playsinline preload="none" aria-label="One More Pebble, with English subtitles">
+            <source media="(max-width: 760px) and (orientation: portrait)" src="../assets/video/one-more-pebble-vertical.mp4" type="video/mp4">
+            <source src="../assets/video/one-more-pebble.mp4" type="video/mp4">
+            <a href="../assets/video/one-more-pebble.mp4">Watch One More Pebble (MP4)</a>
+          </video>
+        </div>
       </section>
 
       <section class="spread" id="proof" aria-labelledby="proof-heading">
