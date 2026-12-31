@@ -84,6 +84,9 @@ function initGraphViews(explorer, saved, onMove) {
   const layerNumbers = svg.querySelectorAll('.arm-label');
   let flatFraction = 1;
   const pointers = new Map();
+  let expanded = false;
+  const interactive = () => expanded || layout !== 'flat';
+  const frameSize = box => Math.min(box.width, box.height);
   const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
   const directions = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]};
   const held = new Set(), taps = [0,0], pending = [0,0];
@@ -209,7 +212,7 @@ function initGraphViews(explorer, saved, onMove) {
     // Follow the same curve in either direction and finish with the vertices.
     const opacity = Math.max(0, (value - .25) / .75) ** 2;
     // Keep the numbers on the rim while the camera returns from a crop.
-    const rim = view.zoom !== 1 && opacity > 0
+    const rim = value < 1 && view.zoom !== 1 && opacity > 0
       ? `translate(${view.x} ${view.y}) scale(${1/view.zoom})` : null;
     for (const label of layerNumbers) {
       label.style.opacity = opacity;
@@ -277,16 +280,8 @@ function initGraphViews(explorer, saved, onMove) {
     angles = orientation.slice();
     explorer.dataset.layout = next;
     for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.layout === next));
-    if (next === 'flat') {
-      showControls(false);
-      svg.removeAttribute('tabindex');
-      svg.removeAttribute('aria-describedby');
-      svg.setAttribute('aria-label', flatLabel);
-    } else {
-      svg.setAttribute('tabindex','0');
-      svg.setAttribute('aria-describedby','rotate-hint');
-      svg.setAttribute('aria-label', 'Graph J9. ' + layouts[next].text + ' The nine open circles are sources in layer 0. X and Y are adjacent target vertices in layer 10.');
-    }
+    if (next === 'flat' && !expanded) showControls(false);
+    updateControls();
     moveTo(animate);
   }
   function turn(dx, dy) {
@@ -326,6 +321,12 @@ function initGraphViews(explorer, saved, onMove) {
       }
     }
     view = {zoom, x, y};
+    if (expanded) {
+      const percent = Math.round(zoom * 100) + '%';
+      if (zoomLabel.textContent !== percent) zoomLabel.textContent = percent;
+      less.disabled = zoom <= minimumZoom();
+      more.disabled = zoom >= 3;
+    }
     svg.setAttribute('viewBox', [x-radius, y-radius, 2*radius, 2*radius].join(' '));
     onMove?.();
   }
@@ -362,27 +363,28 @@ function initGraphViews(explorer, saved, onMove) {
     else setView(zoom, view.x, view.y);
   }
   function highlightChanged() {
-    if (layout !== 'flat' && view.zoom > 1) centerSelection(view.zoom);
+    if (interactive() && view.zoom > 1) centerSelection(view.zoom);
   }
   explorer.querySelector('.choices').addEventListener('click', highlightChanged);
   explorer.addEventListener('input', highlightChanged);
+  const minimumZoom = () => layout === 'flat' ? 1 : .75;
   function magnify(factor, point, previous = point) {
     if (transition) transition.startView = null;
-    const zoom = clamp(view.zoom * factor, .75, 3);
+    const zoom = clamp(view.zoom * factor, minimumZoom(), 3);
     if (!Number.isFinite(point?.clientX) || !Number.isFinite(point?.clientY)) {
       return centerSelection(zoom);
     }
     subject = [];
     const box = svg.getBoundingClientRect();
-    // The square viewBox fits the height in both square and wide frames.
-    const unit = 2*half / box.height;
+    // SVG fits the square viewBox to the shorter side, including in portrait.
+    const unit = 2*half / frameSize(box);
     const shift = (key, center) =>
       unit * ((previous[key]-center)/view.zoom - (point[key]-center)/zoom);
     setView(zoom, view.x + shift('clientX', box.left + box.width/2),
       view.y + shift('clientY', box.top + box.height/2));
   }
   svg.addEventListener('wheel', e => {
-    if (layout === 'flat' || !e.deltaY) return;
+    if (!interactive() || !e.deltaY) return;
     e.preventDefault();
     const units = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 432 : 1;
     const delta = e.deltaY * units * (e.ctrlKey ? .009 : .002);
@@ -392,12 +394,12 @@ function initGraphViews(explorer, saved, onMove) {
   // Safari on macOS reports a trackpad pinch as a gesture, not a wheel.
   let previousScale = null;
   svg.addEventListener('gesturestart', e => {
-    if (layout === 'flat') return;
+    if (!interactive()) return;
     e.preventDefault();
     previousScale = e.scale;
   });
   svg.addEventListener('gesturechange', e => {
-    if (layout === 'flat' || !previousScale) return;
+    if (!interactive() || !previousScale) return;
     e.preventDefault();
     if (pointers.size < 2) magnify(e.scale / previousScale, e);
     previousScale = e.scale;
@@ -412,7 +414,7 @@ function initGraphViews(explorer, saved, onMove) {
     };
   }
   svg.addEventListener('pointerdown', e => {
-    if (layout === 'flat' || e.button !== 0 || pointers.size >= 2) return;
+    if (!interactive() || e.button !== 0 || pointers.size >= 2) return;
     stopKeys();
     svg.setAttribute('data-pointer-focus', '');
     svg.focus({preventScroll:true});
@@ -429,8 +431,12 @@ function initGraphViews(explorer, saved, onMove) {
       magnify(after.distance / before.distance, after, before);
       return;
     }
+    if (layout === 'flat') {
+      magnify(1, e, last);
+      return;
+    }
     const dx = e.clientX - last.clientX, dy = e.clientY - last.clientY;
-    const unit = 4.4 / (svg.getBoundingClientRect().height * view.zoom);
+    const unit = 4.4 / (frameSize(svg.getBoundingClientRect()) * view.zoom);
     const c = cos(angles[2]), s = sin(angles[2]);
     turn((dx*c + dy*s) * unit, (dx*s - dy*c) * unit);
   });
@@ -467,8 +473,14 @@ function initGraphViews(explorer, saved, onMove) {
     }
     if (!held.size && Math.hypot(...pending) < .0003) stopKeys();
   }
-  function rotateWithKeys(e) {
-    if (layout === 'flat' || e.altKey || e.ctrlKey || e.metaKey) return;
+  function pan([x,y]) {
+    const step = half / (3 * view.zoom);
+    subject = [];
+    if (transition) transition.startView = null;
+    setView(view.zoom, view.x + x*step, view.y - y*step);
+  }
+  function moveWithKeys(e) {
+    if (!interactive() || e.altKey || e.ctrlKey || e.metaKey) return;
     if (['+', '=', '-'].includes(e.key)) {
       e.preventDefault();
       magnify(e.key === '-' ? 1/1.2 : 1.2);
@@ -477,6 +489,11 @@ function initGraphViews(explorer, saved, onMove) {
     if (e.target?.type === 'range') return;
     const direction = directions[e.key];
     if (!direction && e.key !== 'Home') return;
+    if (direction && layout === 'flat') {
+      e.preventDefault();
+      pan(direction);
+      return;
+    }
     e.preventDefault();
     if (e.repeat || pointers.size) return;
     if (!direction) return reset();
@@ -517,6 +534,7 @@ function initGraphViews(explorer, saved, onMove) {
     const action = e.target.closest('button')?.dataset.camera;
     if (action === 'fit') centerSelection(1, true);
     else if (action === 'in' || action === 'out') magnify(action === 'in' ? 1.2 : 1/1.2);
+    else if (layout === 'flat' && directions[action]) pan(directions[action]);
     else if (directions[action]) {
       const [x,y] = directions[action];
       pending[0] += .18*x;
@@ -525,11 +543,100 @@ function initGraphViews(explorer, saved, onMove) {
     }
   });
   toggle.hidden = false;
+
+  // Use the same SVG and controls in both sizes, including in offline copies.
+  const panel = explorer.closest('#graph-dialog');
+  const bar = document.createElement('div');
+  bar.className = 'graph-toolbar';
+  bar.innerHTML = `
+    <button type="button" class="expand-graph" aria-expanded="false" aria-label="Expand graph">
+      <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path class="expand" d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/><path class="contract" d="M3 9h6V3m6 0v6h6M3 15h6v6m6 0v-6h6"/></svg>
+      <span>Expand</span>
+    </button>
+    <div class="graph-zoom" role="group" aria-label="Graph zoom">
+      <button type="button" aria-label="Zoom out"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+      <span>100%</span>
+      <button type="button" aria-label="Zoom in"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+    </div>`;
+  svg.before(bar);
+  const [expand, less, more] = bar.querySelectorAll('button');
+  const zoomLabel = bar.querySelector('.graph-zoom span');
+  const hint = explorer.querySelector('#rotate-hint');
+  const originalHint = Array.from(hint.children, el => el.textContent);
+  less.addEventListener('click', () => magnify(1/1.25));
+  more.addEventListener('click', () => magnify(1.25));
+
+  function updateControls() {
+    const flat = layout === 'flat';
+    svg.toggleAttribute('data-3d', !flat);
+    svg.setAttribute('aria-label', flat ? flatLabel : 'Graph J9. ' + layouts[layout].text +
+      ' The nine open circles are sources in layer 0. X and Y are adjacent target vertices in layer 10.');
+    if (interactive()) {
+      svg.setAttribute('tabindex','0');
+      svg.setAttribute('aria-describedby','rotate-hint');
+    } else {
+      svg.removeAttribute('tabindex');
+      svg.removeAttribute('aria-describedby');
+    }
+    const hints = expanded
+      ? [flat ? 'Pinch to zoom.' : 'Drag to rotate.', flat ? 'Drag to pan.' : 'Two fingers to pan or zoom.']
+      : originalHint;
+    Array.from(hint.children).forEach((el,i) => el.textContent = hints[i]);
+    controls.setAttribute('aria-label', flat ? '2D view controls' : '3D view controls');
+    for (const [action, label] of actions) {
+      if (!directions[action]) continue;
+      const button = controls.querySelector('[data-camera="' + action + '"]');
+      button.title = flat ? label.replace('Rotate', 'Pan') : label;
+      button.setAttribute('aria-label', button.title);
+    }
+  }
+
+  const details = explorer.querySelector('.graph-panel + div');
+  let previousScroll;
+  function setExpanded(open) {
+    if (expanded === open) return;
+    stopInput();
+    if (open) previousScroll = [window.scrollY, panel.scrollTop];
+    expanded = open;
+    panel.toggleAttribute('data-expanded', open);
+    expand.setAttribute('aria-expanded', String(open));
+    expand.setAttribute('aria-label', open ? 'Collapse graph' : 'Expand graph');
+    expand.querySelector('span').textContent = open ? 'Collapse' : 'Expand';
+    updateControls();
+    // In the regular 2D view, swiping should scroll the page again.
+    if (!open && layout === 'flat') {
+      showControls(false);
+      if (transition) transition.startView = null;
+      subject = [];
+      setView(1, 0, 0);
+    } else setView(view.zoom, view.x, view.y);
+    details.scrollTop = 0;
+    panel.scrollTop = open ? 0 : previousScroll[1];
+    if (!open && !panel.matches('dialog')) window.scrollTo({top:previousScroll[0], behavior:'instant'});
+    if (open || !panel.matches('dialog') || panel.open) expand.focus({preventScroll:true});
+  }
+  expand.addEventListener('click', () => setExpanded(!expanded));
+  // A tap on a button can leave focus on the document in mobile Safari.
+  document.addEventListener('keydown', e => {
+    if (expanded && e.key === 'Escape') {
+      e.preventDefault();
+      setExpanded(false);
+    }
+  });
+  panel.addEventListener('cancel', e => {
+    if (!expanded) return;
+    e.preventDefault();
+    setExpanded(false);
+  });
+  panel.addEventListener('close', () => setExpanded(false));
+  explorer.querySelector('.choices').addEventListener('click', () => {
+    if (expanded) details.scrollTop = 0;
+  });
   // Keep the shortcuts available after choosing a highlight or resetting.
   // Sliders retain their native arrow and Home key behavior.
-  for (const control of [svg, switcher, explorer.querySelector('.choices'), explorer.querySelector('.rotation-tools'),
+  for (const control of [bar, svg, switcher, explorer.querySelector('.choices'), explorer.querySelector('.rotation-tools'),
                          document.getElementById('layer'), document.getElementById('track')]) {
-    control.addEventListener('keydown', rotateWithKeys);
+    control.addEventListener('keydown', moveWithKeys);
     control.addEventListener('keyup', e => held.delete(e.key));
     control.addEventListener('focusout', stopKeys);
   }
@@ -540,7 +647,7 @@ function initGraphViews(explorer, saved, onMove) {
     stopKeys();
   }
   window.addEventListener('blur', stopInput);
-  document.getElementById('graph-dialog')?.addEventListener('close', stopInput);
+  panel.addEventListener('close', stopInput);
   switcher.hidden = false;
   // Offline files keep the full frame. Shared links can also specify a crop.
   if (saved && saved.layout !== 'flat') select(saved.layout, false, saved.angles);

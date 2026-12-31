@@ -392,6 +392,39 @@ for (const [device, width, height] of screens) {
   });
 }
 
+test('Expand the graph, zoom in 2D and keep the selection through rotation and collapse', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.locator('#view-graph').click();
+  const graph = page.locator('.explorer .graph');
+  const normal = await graph.boundingBox();
+  const initial = await graph.getAttribute('viewBox');
+  await page.getByRole('button', { name: 'Expand graph' }).click();
+  const large = await graph.boundingBox();
+  expect(Math.min(large.width, large.height)).toBeGreaterThan(normal.width);
+  await expect(graph.locator('.arm-label:visible')).toHaveCount(10);
+  await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
+  await expect(graph).not.toHaveAttribute('viewBox', initial);
+  await page.locator('#camera-toggle').click();
+  const crop = await graph.getAttribute('viewBox');
+  await page.getByRole('button', { name: 'Pan left' }).click();
+  await expect(graph).not.toHaveAttribute('viewBox', crop);
+  await page.locator('#reset-view').click();
+  await expect(graph).toHaveAttribute('viewBox', initial);
+  await page.locator('button[data-mode=lanes]').click();
+  await page.locator('#track').press('ArrowRight');
+  await page.locator('[data-camera=fit]').click();
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(page.locator('#track')).toBeInViewport();
+  await page.locator('button[data-layout=rings]').click();
+  await expect(page.getByRole('button', { name: 'Rotate left' })).toBeVisible();
+  await page.getByRole('button', { name: 'Collapse graph' }).click();
+  await expect(page.locator('.explorer')).toHaveAttribute('data-layout', 'rings');
+  await expect(page.locator('#track')).toHaveValue('1');
+  await page.locator('#graph-dialog .close').click();
+  await expect(page).toHaveURL('/');
+});
+
 test('Homepage loops from the video preview to the graph and back, including after exploration', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.clock.install();

@@ -307,15 +307,15 @@ pre { margin-top: 1.25rem; padding: 1rem; background: var(--highlight); color: v
 }
 .explorer .graph:focus-visible:not([data-pointer-focus]) ~ .rotation-tools #rotate-hint { color:var(--accent) }
 .explorer .graph[tabindex]:active { cursor:grabbing }
-.graph[tabindex]:not([data-moving]) .arm-label { display:none }
-.graph[tabindex] .graph-label { paint-order:stroke; stroke:var(--paper); stroke-width:calc(3 * var(--rim-unit,1px)) }
+.graph[data-3d]:not([data-moving]) .arm-label { display:none }
+.graph[data-3d] .graph-label { paint-order:stroke; stroke:var(--paper); stroke-width:calc(3 * var(--rim-unit,1px)) }
 #site-light { --sphere:var(--node) }
 #goal-light { --sphere:var(--target) }
 :is(#site-light,#goal-light) stop:first-child { stop-color:color-mix(in srgb,var(--sphere),white 60%) }
 :is(#site-light,#goal-light) stop:last-child { stop-color:color-mix(in srgb,var(--sphere),#122344 45%) }
-.graph[tabindex] .site { fill:url(#site-light); r:calc(3.65px * var(--depth,1)) }
-.graph[tabindex] .goal { fill:url(#goal-light); r:calc(6px * var(--depth,1)) }
-.graph[tabindex] .origin { r:calc(4.35px * var(--depth,1)) }
+.graph[data-3d] .site { fill:url(#site-light); r:calc(3.65px * var(--depth,1)) }
+.graph[data-3d] .goal { fill:url(#goal-light); r:calc(6px * var(--depth,1)) }
+.graph[data-3d] .origin { r:calc(4.35px * var(--depth,1)) }
 .explorer h2 { margin-bottom: .42rem }
 .graph-properties { font: 400 1.08rem/1.35 var(--serif); color: var(--quiet); margin-bottom: .88rem }
 .choices { display: flex; justify-content: space-between; border-bottom: 1px solid var(--hair); gap: .36rem; flex-wrap:wrap }
@@ -380,7 +380,7 @@ pre { margin-top: 1.25rem; padding: 1rem; background: var(--highlight); color: v
 @media screen and (min-width:1031px) and (pointer:fine) {
   /* Keep the square viewBox centered at its original scale. Show 6% more
      on either side in 3D, including while zooming back out to 2D. */
-  .graph-panel > .graph:is([tabindex],[data-moving]) {
+  .graph-panel > .graph:is([data-3d],[data-moving]) {
     --aspect:1.12;
     --frame-width:calc(min(100%,var(--graph-limit)) * var(--aspect));
     width:var(--frame-width); max-width:none; aspect-ratio:var(--aspect);
