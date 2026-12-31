@@ -312,6 +312,7 @@ function initGraphViews(explorer, saved, onMove) {
     y = clamp(y, -limit, limit);
     // Let strokes grow more slowly than the drawing so nearby edges stay distinct.
     if (zoom !== view.zoom) {
+      svg.toggleAttribute('data-zoomed', zoom > 1);
       if (zoom > 1) {
         svg.style.setProperty('--edge-unit', (1 / Math.sqrt(zoom)) + 'px');
         svg.style.setProperty('--rim-unit', zoom ** -.4 + 'px');
@@ -385,6 +386,7 @@ function initGraphViews(explorer, saved, onMove) {
   }
   svg.addEventListener('wheel', e => {
     if (!interactive() || !e.deltaY) return;
+    if (layout === 'flat' && !e.ctrlKey && view.zoom === 1) return;
     e.preventDefault();
     const units = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 432 : 1;
     const delta = e.deltaY * units * (e.ctrlKey ? .009 : .002);
@@ -591,7 +593,6 @@ function initGraphViews(explorer, saved, onMove) {
     }
   }
 
-  const details = explorer.querySelector('.graph-panel + div');
   let previousScroll;
   function setExpanded(open) {
     if (expanded === open) return;
@@ -610,7 +611,6 @@ function initGraphViews(explorer, saved, onMove) {
       subject = [];
       setView(1, 0, 0);
     } else setView(view.zoom, view.x, view.y);
-    details.scrollTop = 0;
     panel.scrollTop = open ? 0 : previousScroll[1];
     if (!open && !panel.matches('dialog')) window.scrollTo({top:previousScroll[0], behavior:'instant'});
     if (open || !panel.matches('dialog') || panel.open) expand.focus({preventScroll:true});
@@ -629,9 +629,6 @@ function initGraphViews(explorer, saved, onMove) {
     setExpanded(false);
   });
   panel.addEventListener('close', () => setExpanded(false));
-  explorer.querySelector('.choices').addEventListener('click', () => {
-    if (expanded) details.scrollTop = 0;
-  });
   // Keep the shortcuts available after choosing a highlight or resetting.
   // Sliders retain their native arrow and Home key behavior.
   for (const control of [bar, svg, switcher, explorer.querySelector('.choices'), explorer.querySelector('.rotation-tools'),

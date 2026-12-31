@@ -392,6 +392,36 @@ for (const [device, width, height] of screens) {
   });
 }
 
+test('The graph opens quietly and the expanded description scrolls with the viewer', async ({ page, browserName }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto('/');
+  await page.locator('#view-graph').click();
+  const panel = page.locator('#graph-dialog');
+  await expect(panel.locator('.dialog-body')).toBeFocused();
+  await expect(panel.locator('.close')).toHaveCSS('outline-style', 'none');
+  // macOS WebKit uses Option-Tab to include buttons in keyboard navigation.
+  const includeButtons = browserName === 'webkit' && process.platform === 'darwin';
+  await page.keyboard.press(includeButtons ? 'Alt+Tab' : 'Tab');
+  await expect(panel.locator('.close')).toBeFocused();
+  await expect(panel.locator('.close')).toHaveCSS('outline-style', 'solid');
+  await page.getByRole('button', { name: 'Expand graph' }).click();
+  const top = selector => panel.locator(selector).evaluate(el => el.getBoundingClientRect().top);
+  expect(await top('#graph-title')).toBeLessThan(await top('.graph-properties'));
+  expect(await top('.graph-properties')).toBeLessThan(await top('.choices'));
+  expect(await top('.choices')).toBeLessThan(await top('.explanation'));
+  await panel.evaluate(el => { el.scrollTop = el.scrollHeight; });
+  await expect(panel.locator('.graph-toolbar')).toBeInViewport({ ratio: .99 });
+  await expect(panel.locator('.explanation .graph-note:visible')).toBeInViewport({ ratio: .99 });
+  await expect(panel.locator('.graph-links')).toBeInViewport({ ratio: .99 });
+  const scroll = await panel.evaluate(el => el.scrollTop);
+  expect(scroll).toBeGreaterThan(0);
+  await panel.locator('button[data-mode=layers]').click();
+  await expect(panel.locator('#layer')).toBeInViewport({ ratio: .99 });
+  expect(await panel.evaluate(el => el.scrollTop)).toBe(scroll);
+  await page.getByRole('button', { name: 'Collapse graph' }).click();
+  await expect(panel.locator('.close')).toBeInViewport();
+});
+
 test('Expand the graph, zoom in 2D and keep the selection through rotation and collapse', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
