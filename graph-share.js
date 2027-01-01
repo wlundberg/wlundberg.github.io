@@ -139,6 +139,14 @@ const graphCamera = (() => {
   if (opener) {
     // Preserve native open-in-new-tab and copy-link behavior on the thumbnail.
     const originalTitle = document.title;
+    // Back closes the viewer without a click on its close button. Remember
+    // the last input inside it so a previous keyboard outline doesn't return.
+    let pointerInPanel = false;
+    panel.addEventListener('pointerdown', () => { pointerInPanel = true; }, true);
+    // A tap in Safari can leave the document itself receiving keystrokes.
+    document.addEventListener('keydown', () => {
+      if (panel.open) pointerInPanel = false;
+    }, true);
     const plainClick = e => !e.button && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
     opener.addEventListener('click', event => {
       if (!plainClick(event)) return;
@@ -148,12 +156,16 @@ const graphCamera = (() => {
     });
     panel.addEventListener('close', () => {
       if (panel.open) return;
+      pointerInPanel = false;
       document.title = originalTitle;
       if (history.state?.j9) history.back();
     });
     window.addEventListener('popstate', () => {
       if (history.state?.j9) restore();
-      else if (panel.open) panel.close();
+      else if (panel.open) {
+        panel.close();
+        if (pointerInPanel && opener.matches(':focus-visible')) markPointerFocus(opener);
+      }
     });
     const result = $('read-result');
     onGraphActivation(result, (event, fromPointer) => {

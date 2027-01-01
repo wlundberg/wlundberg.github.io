@@ -534,6 +534,34 @@ test.describe('Desktop mouse after keyboard navigation', () => {
   });
 });
 
+test.describe('Tablet graph navigation', () => {
+  test.use({ hasTouch: true, viewport: { width: 834, height: 1194 } });
+
+  test('Back after a tap or mouse click restores focus without the keyboard outline', async ({ page }) => {
+    await page.goto('/');
+    const opener = page.locator('#view-graph');
+    const sources = page.locator('#graph-dialog button[data-mode="sources"]');
+    for (const action of ['tap', 'click']) {
+      await opener.press('Enter');
+      await sources[action]();
+      await expect(sources).toHaveAttribute('aria-pressed', 'true');
+      await page.goBack();
+      await expect(opener).toBeFocused();
+      await expect(opener).toHaveCSS('outline-style', 'none');
+      await page.keyboard.press('ArrowDown');
+      await expect(opener).toHaveCSS('outline-style', 'solid');
+    }
+
+    // Returning to the keyboard inside the viewer must keep its focus cue.
+    await opener.press('Enter');
+    await sources.tap();
+    await page.keyboard.press('ArrowDown');
+    await page.goBack();
+    await expect(opener).toBeFocused();
+    await expect(opener).toHaveCSS('outline-style', 'solid');
+  });
+});
+
 test.describe('Graph focus after a tap', () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
 
