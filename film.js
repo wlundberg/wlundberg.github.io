@@ -4,12 +4,16 @@
   const dialog = document.getElementById('film-dialog');
   const [portrait, landscape] = film.querySelectorAll('source');
   const phone = matchMedia(portrait.media);
+  // Opening the graph changes the page URL without reloading. Resolve the
+  // relative paths now, before the graph can change their base directory.
+  const portraitURL = portrait.src;
+  const landscapeURL = landscape.src;
   const player = film.parentElement;
   let started = false;
 
   function selectCut() {
-    const source = phone.matches ? portrait : landscape;
-    if (film.error || film.src !== source.src) film.src = source.src;
+    const url = phone.matches ? portraitURL : landscapeURL;
+    if (film.error || film.src !== url) film.src = url;
   }
 
   if (dialog) {

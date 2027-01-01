@@ -540,6 +540,23 @@ test('The paper prepares the matching video within one viewport of the preview',
   }
 });
 
+test('Opening the graph cannot change the path to the paper video', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'connection', {
+    value: { effectiveType: '4g', saveData: false },
+  }));
+  await page.route('**/*.mp4', route => route.abort());
+  await page.setViewportSize({ width: 375, height: 560 });
+  await page.goto(paper);
+  const video = page.locator('#pebble-film');
+  const source = new URL('/assets/video/one-more-pebble-vertical.mp4', page.url()).href;
+  await page.locator('#view-graph').click();
+  await expect(page).toHaveURL(/\/graphs\/j9\//);
+  await expect(video).toHaveAttribute('preload', 'none');
+  await page.setViewportSize({ width: 375, height: 950 });
+  await expect(video).toHaveAttribute('preload', 'metadata');
+  await expect(video).toHaveAttribute('src', source);
+});
+
 test('The paper offers both video downloads under CC BY 4.0', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'connection', {
     value: { effectiveType: '4g', saveData: false },
