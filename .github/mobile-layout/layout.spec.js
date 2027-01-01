@@ -645,6 +645,31 @@ test('Expand the graph on a tablet and keep the selection through rotation and c
   await expect(page).toHaveURL('/');
 });
 
+test('The video opens and resumes without outlining Close until Tab', async ({ page, browserName }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route('**/*.mp4', route => route.abort());
+  await page.goto('/');
+  const panel = page.locator('#film-dialog');
+  const close = panel.locator('.close');
+  const includeButtons = browserName === 'webkit' && process.platform === 'darwin';
+  for (const label of ['Watch video', 'Resume video']) {
+    if (label === 'Resume video') {
+      await page.evaluate(() => sessionStorage.setItem('wl-one-more-pebble-time', '42'));
+      await page.reload();
+    }
+    await page.getByRole('button', { name: label + ', One More Pebble' }).click();
+    await expect(panel.locator('#film-title')).toBeFocused();
+    await expect(panel.locator('#film-title')).toHaveCSS('outline-style', 'none');
+    await expect(close).toHaveCSS('outline-style', 'none');
+    await expect(close).toBeInViewport();
+    await page.keyboard.press(includeButtons ? 'Alt+Tab' : 'Tab');
+    await expect(close).toBeFocused();
+    await expect(close).toHaveCSS('outline-style', 'solid');
+    await close.click();
+    await expect(panel).toBeHidden();
+  }
+});
+
 test('Homepage prepares one video and checks the orientation again on play', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'connection', {
     value: { effectiveType: '4g', saveData: false },

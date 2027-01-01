@@ -88,6 +88,8 @@
   padding: .2rem .25rem .2rem 1rem;
 }
 .film-bar h2 { font-size: 1.18rem; padding: 0; margin: .25rem 0 0 }
+/* Start on the title. Tab still outlines the close button. */
+#film-title:focus { outline: none }
 .film-bar .close { position: static }
 .film-bar .close:focus-visible { outline-offset: -3px }
 #pebble-film { display: block; width: 100%; aspect-ratio: 16/9; background: black }
