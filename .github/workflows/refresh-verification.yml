@@ -49,11 +49,13 @@ jobs:
               commit -m "Refresh saved proof results for run #$number attempt $attempt"
             git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
               push origin HEAD:refs/heads/main
+            # Give an automatic Pages build time to register before requesting one.
+            sleep 10
           elif [[ "$(git log -1 --format=%s)" != "Refresh saved proof results for run #"* ]]; then
             exit 0
           fi
 
-          # A push with GITHUB_TOKEN does not start Pages. Retry an interrupted build on the next sync.
+          # Request a build when missing, and retry an interrupted build on the next sync.
           latest=$(gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest")
           if ! jq -e --arg head "$(git rev-parse HEAD)" \
             '.commit == $head and (.status == "built" or .status == "queued" or .status == "building")' \

@@ -10,7 +10,7 @@ Personal research website of William Lundberg, an independent researcher interes
 
 ## Proof verification
 
-The paper page reads the [latest successful replay](https://github.com/wlundberg/target-pebbling-lean4/blob/verification-history/last-success.json) on load. The [hourly refresh](.github/workflows/refresh-verification.yml) also saves the results in the HTML for visitors without JavaScript or access to the GitHub API. It checks each link against the archived run before publishing. Failed or incomplete runs leave the saved results in place.
+The paper page reads the [latest successful replay](https://github.com/wlundberg/target-pebbling-lean4/blob/verification-history/last-success.json) on load. The [hourly refresh](https://github.com/wlundberg/wlundberg.github.io/actions/workflows/refresh-verification.yml) also saves the results in the HTML for visitors without JavaScript or access to the GitHub API. It checks each link against the archived run before publishing. Failed or incomplete runs leave the saved results in place.
 
 ## Reusing the mathematical figures and video
 
