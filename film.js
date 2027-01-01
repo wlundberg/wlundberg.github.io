@@ -11,6 +11,42 @@
   const player = film.parentElement;
   let started = false;
 
+  // Both edits have the same timeline. Share only the playback time in this tab.
+  const positionKey = 'wl-one-more-pebble-time';
+  function savePosition() {
+    if (!started || !film.readyState || film.error) return;
+    try {
+      if (film.ended || film.currentTime === 0 || film.currentTime >= film.duration) {
+        sessionStorage.removeItem(positionKey);
+      } else {
+        sessionStorage.setItem(positionKey, String(film.currentTime));
+      }
+    } catch {} // Playback still works when storage is disabled.
+  }
+
+  function restorePosition() {
+    let time;
+    try { time = Number(sessionStorage.getItem(positionKey)); } catch { return; }
+    if (time >= 0 && time < film.duration && time !== film.currentTime) {
+      film.currentTime = time;
+    }
+  }
+
+  for (const event of ['pause', 'seeked', 'ended']) {
+    film.addEventListener(event, savePosition);
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) savePosition();
+  });
+  window.addEventListener('pagehide', () => {
+    savePosition();
+    if (!film.paused) film.pause();
+  });
+  window.addEventListener('pageshow', event => {
+    // Back or Forward can bring back a player with an older position.
+    if (event.persisted && started) restorePosition();
+  });
+
   function selectCut() {
     const url = phone.matches ? portraitURL : landscapeURL;
     if (film.error || film.src !== url) film.src = url;
@@ -29,7 +65,13 @@
       selectCut();
       player.classList.toggle('vertical-film', phone.matches);
     }
-    started = true;
+    if (!started) {
+      started = true;
+      // Seek only on first play. Metadata may still be loading after rotation
+      // or on a slow connection. Keep play() in the original click gesture.
+      if (film.readyState && film.currentSrc === film.src) restorePosition();
+      else film.addEventListener('loadedmetadata', restorePosition, { once: true });
+    }
     if (dialog) {
       dialog.showModal();
     } else {

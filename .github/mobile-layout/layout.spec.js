@@ -670,6 +670,52 @@ test('Homepage prepares one video and checks the orientation again on play', asy
   }
 });
 
+test('Playback resumes between pages and both cuts until the film finishes', async ({ page }) => {
+  // Supply a media clock even on CI browsers without H.264 support.
+  await page.route('**/*.mp4', route => route.abort());
+  const video = page.locator('#pebble-film');
+  async function open(path, ready) {
+    await page.goto(path);
+    await video.evaluate((v, ready) => {
+      Object.defineProperties(v, {
+        duration: { value: 254 },
+        currentTime: { value: 0, writable: true },
+        readyState: { value: ready ? 1 : 0, writable: true },
+        currentSrc: { get: () => v.src },
+        error: { value: null },
+        play: { value: async () => {
+          if (!v.readyState) {
+            v.readyState = 1;
+            v.dispatchEvent(new Event('loadedmetadata'));
+          }
+        } },
+      });
+    }, ready);
+    expect(await video.evaluate(v => v.currentTime)).toBe(0);
+    await page.locator('.play-film').click();
+    return video.evaluate(v => v.currentTime);
+  }
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  expect(await open('/', true)).toBe(0);
+  await video.evaluate(v => {
+    v.currentTime = 130.5;
+    v.dispatchEvent(new Event('pause'));
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await open(paper + '#video', false)).toBe(130.5);
+  await video.evaluate(v => {
+    v.currentTime = 165;
+    v.dispatchEvent(new Event('seeked'));
+  });
+  expect(await open('/', true)).toBe(165);
+  await video.evaluate(v => {
+    v.currentTime = v.duration;
+    v.dispatchEvent(new Event('ended'));
+  });
+  expect(await open(paper + '#video', true)).toBe(0);
+});
+
 test('Data Saver leaves the homepage video on demand', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'connection', {
     value: { effectiveType: '4g', saveData: true },
