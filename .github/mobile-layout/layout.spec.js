@@ -460,6 +460,26 @@ for (const [device, width, height] of screens) {
   });
 }
 
+for (const path of ['/', paper]) {
+  test('Cite opens without outlining Close until Tab on ' + path, async ({ page, browserName }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(path);
+    await page.locator('#cite').click();
+    const panel = page.locator('#cite-dialog');
+    const close = panel.getByRole('button', { name: 'Close citation' });
+    await expect(panel.locator('#cite-title')).toBeFocused();
+    await expect(panel.locator('#cite-title')).toHaveCSS('outline-style', 'none');
+    await expect(close).toHaveCSS('outline-style', 'none');
+    await expect(close).toBeInViewport();
+    const includeButtons = browserName === 'webkit' && process.platform === 'darwin';
+    await page.keyboard.press(includeButtons ? 'Alt+Tab' : 'Tab');
+    await expect(close).toBeFocused();
+    await expect(close).toHaveCSS('outline-style', 'solid');
+    await page.keyboard.press('Enter');
+    await expect(panel).toBeHidden();
+  });
+}
+
 test('The graph opens quietly and the expanded description scrolls with the viewer', async ({ page, browserName }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto('/');

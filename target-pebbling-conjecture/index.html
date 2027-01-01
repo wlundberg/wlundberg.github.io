@@ -38,7 +38,7 @@
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     })();
   </script>
-  <link rel="stylesheet" href="../style.css?v=29" data-explorer-style>
+  <link rel="stylesheet" href="../style.css?v=30" data-explorer-style>
   <link rel="stylesheet" href="../graph-controls.css?v=13" data-explorer-style>
   <link rel="stylesheet" href="paper.css?v=19">
   <link rel="stylesheet" href="../film.css?v=2">
@@ -476,8 +476,8 @@
   </dialog>
   <dialog id="cite-dialog" aria-labelledby="cite-title">
     <div class="dialog-body">
-      <button type="button" class="icon-btn close" aria-label="Close citation" autofocus><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button>
-      <h2 id="cite-title">Cite this preprint</h2>
+      <h2 id="cite-title" tabindex="-1" autofocus>Cite this preprint</h2>
+      <button type="button" class="icon-btn close" aria-label="Close citation"><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button>
       <p class="reference">William Lundberg. <em>A counterexample to the target pebbling conjecture.</em> Hexagon, 28 December 2026. <a class="in-text" href="https://hexagonmath.org/2612.08613v2">2612.08613v2</a>.</p>
       <pre id="bibtex">@misc{Lundberg2026TargetPebblingV2,
   author = {Lundberg, William},

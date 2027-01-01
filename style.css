@@ -246,6 +246,8 @@ body:has(dialog[open]) { overflow:hidden }
 .dialog-body { padding: 2.4rem; position: relative }
 .close { position:absolute; right: .6rem; top: .6rem; color: var(--quiet) }
 dialog h2 { font-size: 1.88rem; padding-right: 1.25rem; margin-bottom: .95rem }
+/* Start on the citation heading. Tab still outlines the close button. */
+#cite-title:focus { outline: none }
 .reference { font-size: .98rem }
 pre { margin-top: 1.25rem; padding: 1rem; background: var(--highlight); color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; font: .84rem/1.6 var(--mono) }
 [role="status"] { font-size: .86rem; color: var(--quiet) }
