@@ -313,7 +313,7 @@ for (const [device, width, height] of screens) {
           // Browsers stop a metadata-only transfer early. WebKit may report
           // this before exposing a response, so check the asset below.
           const reason = req.failure().errorText;
-          if (path === '/' && req.url().endsWith('.mp4') &&
+          if ((path === '/' || path === paper) && req.url().endsWith('.mp4') &&
               ['net::ERR_ABORTED', 'Load request cancelled', 'NS_BINDING_ABORTED'].includes(reason)) {
             cancelledPreloads.add(req.url());
           } else {
@@ -508,12 +508,47 @@ test('A phone opens the standalone graph with a direct return to Research', asyn
   await expect(page).toHaveURL('/research/');
 });
 
+test('The paper prepares the matching video within one viewport of the preview', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'connection', {
+    value: { effectiveType: '4g', saveData: false },
+  }));
+  await page.route('**/*.mp4', route => route.abort());
+  const video = page.locator('#pebble-film');
+  const preview = page.locator('#video .play-film');
+  for (const [width, height, cut] of [
+    [390, 630, 'one-more-pebble-vertical'],
+    [1440, 410, 'one-more-pebble'],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.goto(paper);
+    await page.evaluate(() => document.fonts.ready);
+    // Put the top of the preview just outside, then just inside, the margin.
+    const move = offset => preview.evaluate((button, delta) => {
+      window.scrollBy({ top: button.getBoundingClientRect().top - 2 * innerHeight - delta, behavior: 'instant' });
+      return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    }, offset);
+    await move(50);
+    expect((await preview.boundingBox()).y).toBeGreaterThan(2 * height);
+    await expect(video).toHaveAttribute('preload', 'none');
+    await expect(video).not.toHaveAttribute('src', /.+/);
+    await move(-50);
+    await expect(video).toHaveAttribute('preload', 'metadata');
+    await expect(video).toHaveAttribute('src', new URL('/assets/video/' + cut + '.mp4', page.url()).href);
+    await expect(preview).not.toBeInViewport();
+    await expect(video).toBeHidden();
+    expect(await video.evaluate(v => v.paused)).toBe(true);
+  }
+});
+
 test('The paper offers both video downloads under CC BY 4.0', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'connection', {
+    value: { effectiveType: '4g', saveData: false },
+  }));
   await page.route(api, route => route.fulfill({ json: { workflow_runs: [run] } }));
   for (const [width, height] of [[390, 844], [1440, 900]]) {
     await page.setViewportSize({ width, height });
     await page.goto(paper + '#video');
-    await expect(page.locator('#pebble-film')).toHaveAttribute('preload', 'none');
+    await expect(page.locator('#pebble-film')).toHaveAttribute('preload', 'metadata');
     const reuse = page.locator('#video .film-reuse');
     await expect(reuse.locator('a[download]').first()).toBeHidden();
     await reuse.locator('summary').click();

@@ -10,7 +10,6 @@
   function selectCut() {
     const source = phone.matches ? portrait : landscape;
     if (film.error || film.src !== source.src) film.src = source.src;
-    player.classList.toggle('vertical-film', phone.matches);
   }
 
   if (dialog) {
@@ -22,7 +21,10 @@
   play.addEventListener('click', () => {
     // Recheck orientation on the first click. Keep the same cut and
     // position on resume, even if the viewer has since rotated the phone.
-    if (!started || film.ended) selectCut();
+    if (!started || film.ended) {
+      selectCut();
+      player.classList.toggle('vertical-film', phone.matches);
+    }
     started = true;
     if (dialog) {
       dialog.showModal();
@@ -35,6 +37,39 @@
     film.play().catch(() => {});
   });
 
+  // Prepare just the selected source. Leave the preview and player size
+  // alone until the first click, in case the screen rotates before play.
+  function prepareFilm() {
+    if (started || film.hasAttribute('src') || document.hidden ||
+        document.readyState !== 'complete' || !navigator.onLine) return;
+    const connection = navigator.connection;
+    if (connection?.saveData || ['slow-2g', '2g', '3g'].includes(connection?.effectiveType) ||
+        matchMedia('(prefers-reduced-data: reduce)').matches) return;
+    selectCut();
+    film.preload = 'metadata';
+  }
+
+  if (!dialog) {
+    // The inline video is hidden until play. Watch its preview with one
+    // viewport of extra room above and below, recalculated on rotation.
+    if (!('IntersectionObserver' in window)) return;
+    let observer;
+    function watchPreview() {
+      observer?.disconnect();
+      if (document.hidden || film.hasAttribute('src')) return;
+      observer = new IntersectionObserver(([entry], current) => {
+        if (!entry.isIntersecting) return;
+        current.disconnect();
+        prepareFilm();
+      }, { rootMargin: window.innerHeight + 'px 0px' });
+      observer.observe(play);
+    }
+    window.addEventListener('load', watchPreview, { once: true });
+    window.addEventListener('resize', watchPreview);
+    document.addEventListener('visibilitychange', watchPreview);
+    return;
+  }
+
   const feature = document.querySelector('.feature');
   if (!feature) return;
   const graph = feature.querySelector('#view-graph');
@@ -45,18 +80,6 @@
   let keyboardFocus = false;
   let swipe;
   let timer;
-
-  // Warm the homepage player only after the page loads and its preview
-  // is visible. Set the source first to avoid starting a second request.
-  function prepareFilm() {
-    if (started || film.hasAttribute('src') || document.hidden || !inView ||
-        document.readyState !== 'complete' || !navigator.onLine) return;
-    const connection = navigator.connection;
-    if (connection?.saveData || ['slow-2g', '2g', '3g'].includes(connection?.effectiveType) ||
-        matchMedia('(prefers-reduced-data: reduce)').matches) return;
-    selectCut();
-    film.preload = 'metadata';
-  }
 
   // Keep one timer for both directions. Interaction only pauses this loop.
   function paused() {
@@ -121,13 +144,15 @@
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(([entry]) => {
       inView = entry.isIntersecting;
-      prepareFilm();
+      if (inView) prepareFilm();
       schedule();
     }).observe(feature);
   }
-  window.addEventListener('load', prepareFilm, { once: true });
+  window.addEventListener('load', () => {
+    if (inView) prepareFilm();
+  }, { once: true });
   document.addEventListener('visibilitychange', () => {
-    prepareFilm();
+    if (inView) prepareFilm();
     schedule();
   });
   motion.addEventListener('change', schedule);
