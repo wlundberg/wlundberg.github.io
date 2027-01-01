@@ -1,0 +1,62 @@
+name: Refresh saved proof results
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: refresh-saved-proof-results
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.repository == 'wlundberg/wlundberg.github.io' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/scripts/
+            /.github/verification.json
+            /target-pebbling-conjecture/index.html
+      - name: Validate the archive and refresh the fallback
+        run: |
+          python3 -I -B .github/scripts/test_refresh_verification.py
+          python3 -I -B .github/scripts/refresh_verification.py
+          git diff --check
+          python3 -I -B .github/scripts/test_refresh_verification.py
+
+      - name: Publish new results and request a Pages build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! git diff --quiet; then
+            git add -- .github/verification.json target-pebbling-conjecture/index.html
+            number=$(jq -er .run_number .github/verification.json)
+            attempt=$(jq -er .run_attempt .github/verification.json)
+            git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "Refresh saved proof results for run #$number attempt $attempt"
+            git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
+              push origin HEAD:refs/heads/main
+          elif [[ "$(git log -1 --format=%s)" != "Refresh saved proof results for run #"* ]]; then
+            exit 0
+          fi
+
+          # A push with GITHUB_TOKEN does not start Pages. Retry an interrupted build on the next sync.
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest")
+          if ! jq -e --arg head "$(git rev-parse HEAD)" \
+            '.commit == $head and (.status == "built" or .status == "queued" or .status == "building")' \
+            <<<"$latest" >/dev/null; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          fi

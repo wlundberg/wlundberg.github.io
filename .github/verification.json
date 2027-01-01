@@ -1,0 +1,61 @@
+{
+  "checks": {
+    "comparator_exit": {
+      "line": 7,
+      "value": 0
+    },
+    "con_agua_exit": {
+      "line": 8,
+      "value": 0
+    },
+    "con_leche_exit": {
+      "line": 1905,
+      "value": 0
+    },
+    "con_ron_exit": {
+      "line": 1908,
+      "value": 0
+    },
+    "doppio_exit": {
+      "line": 9,
+      "value": 0
+    },
+    "lean4lean_exit": {
+      "line": 1925,
+      "value": 0
+    },
+    "leanchecker_fresh_exit": {
+      "line": 1926,
+      "value": 0
+    },
+    "leanchecker_paranoid_exit": {
+      "line": 1927,
+      "value": 0
+    },
+    "nanoda_exit": {
+      "line": 1930,
+      "value": 0
+    },
+    "negative_controls_passed": {
+      "line": 11,
+      "value": true
+    },
+    "soulgem_exit": {
+      "line": 14,
+      "value": 0
+    },
+    "soulgem_unproved": {
+      "line": 15,
+      "value": 0
+    }
+  },
+  "conclusion": "success",
+  "event": "push",
+  "head_sha": "6c271051f92fc2c0b21118b6942d5f9431e20062",
+  "id": 52646488420,
+  "run_attempt": 1,
+  "run_number": 14,
+  "status": "completed",
+  "updated_at": "2026-12-30T00:40:40Z",
+  "verified_at_utc": "2026-12-30T00:40:36.582657+00:00"
+}
