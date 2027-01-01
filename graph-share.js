@@ -1,6 +1,19 @@
+// Track the gesture on the initiating control. A click count alone does
+// not reliably identify keyboard activation of a link in Firefox.
+function onGraphActivation(control, activate) {
+  let pointer = false;
+  control.addEventListener('pointerdown', () => { pointer = true; });
+  control.addEventListener('pointercancel', () => { pointer = false; });
+  control.addEventListener('keydown', () => { pointer = false; });
+  control.addEventListener('click', event => {
+    const fromPointer = pointer;
+    pointer = false;
+    activate(event, fromPointer);
+  });
+}
+
 // WebKit can show keyboard focus after a dialog closes, and select() can
 // do the same for the manual-copy field. Keep focus and text selection.
-// Call for pointer input only. Keyboard and assistive clicks have detail 0.
 function markGraphPointerFocus(target) {
   if (target.hasAttribute('data-pointer-focus')) return;
   target.setAttribute('data-pointer-focus', '');
@@ -157,7 +170,7 @@ const graphCamera = (() => {
       else if (panel.open) panel.close();
     });
     const result = $('read-result');
-    result.addEventListener('click', event => {
+    onGraphActivation(result, (event, fromPointer) => {
       // Only the paper's own graph links to a section in this document.
       const section = result.hash && $(result.hash.slice(1));
       if (!plainClick(event) || !section) return;
@@ -165,8 +178,9 @@ const graphCamera = (() => {
       history.pushState(null, '', result.href);
       panel.close();
       section.tabIndex = -1;
-      if (event.detail) markGraphPointerFocus(section);
-      section.focus({preventScroll:true});
+      if (fromPointer) markGraphPointerFocus(section);
+      else section.removeAttribute('data-pointer-focus');
+      section.focus({preventScroll:true, focusVisible:!fromPointer});
       section.scrollIntoView();
     });
     opener.hidden = false;

@@ -196,7 +196,7 @@
     }
   }
 
-  $('copy-attribution').addEventListener('click', async event => {
+  onGraphActivation($('copy-attribution'), async (event, fromPointer) => {
     const text = `${title().replace('J9','J₉')} · ${copyright}. ${source} · CC BY 4.0 ${license}`;
     try {
       await navigator.clipboard.writeText(text);
@@ -209,7 +209,7 @@
       field.setAttribute('aria-label','Figure attribution');
       status.append(field);
       field.addEventListener('pointerdown', () => markGraphPointerFocus(field));
-      if (event.detail) markGraphPointerFocus(field);
+      if (fromPointer) markGraphPointerFocus(field);
       field.select();
     }
   });

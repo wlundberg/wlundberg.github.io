@@ -492,7 +492,12 @@ test.describe('Graph focus after a tap', () => {
     await expect(proof).toHaveCSS('outline-style', 'none');
 
     await page.locator('#view-graph').tap();
-    await page.locator('#read-result').press('Enter');
+    const link = page.locator('#read-result');
+    await expect(link).toBeVisible();
+    await link.focus();
+    await expect(link).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#graph-dialog')).toBeHidden();
     await expect(proof).toBeFocused();
     await expect(proof).toHaveCSS('outline-style', 'solid');
   });
