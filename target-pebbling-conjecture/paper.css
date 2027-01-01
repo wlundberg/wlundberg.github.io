@@ -139,7 +139,7 @@
 
 .proof-checks { border-bottom: 1px solid var(--hair); font-size: .9rem; line-height: 1.5 }
 .proof-checks summary { padding: .8rem 0; color: var(--accent); cursor: pointer; font-weight: 500 }
-.proof-checks summary span { display: inline-block; margin-left: .55rem; font-size: .82rem; font-weight: 400; color: var(--quiet) }
+.proof-checks summary span { display: inline-block; max-width: calc(100% - 1rem); margin-left: .55rem; font-size: .82rem; font-weight: 400; color: var(--quiet) }
 .proof-checks summary:hover { text-decoration: underline; text-underline-offset: .2em }
 .proof-checks table { width: 100%; border-collapse: collapse; font-size: .9rem }
 .proof-checks th, .proof-checks td { border-bottom: 1px solid var(--hair); text-align: left; padding: 0 .45rem }

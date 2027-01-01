@@ -15,7 +15,19 @@ const unsuccessful = {
   ...run, id: 456, run_number: 116, event: 'schedule', conclusion: 'failure',
   head_sha: '12345678'.repeat(5), updated_at: '2028-01-01T04:41:00Z',
 };
+const fields = [
+  'leanchecker_fresh_exit', 'lean4lean_exit', 'nanoda_exit', 'con_leche_exit', 'con_ron_exit',
+  'leanchecker_paranoid_exit', 'con_agua_exit', 'doppio_exit', 'soulgem_exit', 'comparator_exit',
+  'soulgem_unproved', 'negative_controls_passed',
+];
+const checks = Object.fromEntries(fields.map((key, index) =>
+  [key, { line: 42 + index, value: key === 'negative_controls_passed' ? true : 0 }]));
+const fallback = {
+  id: 52646488420, run_number: 14, run_attempt: 1,
+  checks: Object.fromEntries([1926, 1925, 1930, 1905, 1908, 1927, 8, 9, 14, 7].map((line, i) => [fields[i], { line }])),
+};
 const archived = {
+  checks,
   id: 987, run_attempt: 2, run_number: 114, head_sha: '76543210'.repeat(5), event: 'schedule',
   status: 'completed', conclusion: 'success', updated_at: '2027-12-02T00:01:00Z',
   verified_at_utc: '2027-12-01T23:59:45.123456+00:00',
@@ -37,6 +49,16 @@ async function mockArchive(page) {
   return requests;
 }
 
+async function checkTable(page, record, label, date) {
+  const section = page.locator('.proof-checks');
+  await expect(section.locator('summary span')).toHaveText(
+    `${label} · Run #${record.run_number} · attempt ${record.run_attempt} · ${date}`);
+  await expect(section.locator('table')).toHaveAttribute('aria-label',
+    `Proof checks for run ${record.run_number}, attempt ${record.run_attempt}`);
+  const links = await section.locator('td a').evaluateAll(nodes => nodes.map(a => [a.dataset.check, a.href]));
+  expect(links).toEqual(fields.slice(0, 10).map(key => [key, saved(record) + '#L' + record.checks[key].line]));
+}
+
 async function checkCitation(page, record, date) {
   const panel = page.locator('#verification');
   await expect(panel.locator('.log-link')).toHaveAttribute('href', log(record));
@@ -46,11 +68,12 @@ async function checkCitation(page, record, date) {
   await expect(link).toHaveAccessibleName(/^Saved record/);
   if (record.verified_at_utc) await expect(link).toHaveAttribute('href', saved(record));
   await expect(panel.locator('.verification-result')).toHaveText('Verified with Lean 4');
-  await expect(panel.locator('.verification-details')).toHaveText(`Last verified ${date} · Commit ${record.head_sha.slice(0, 7)}`);
+  await expect(panel.locator('.verification-details')).toHaveText(`Verified ${date} · Commit ${record.head_sha.slice(0, 7)}`);
   await expect(panel.locator('time')).toHaveText(date);
   await expect(panel.locator('.passed')).toBeVisible();
   await expect(panel.locator('time:visible')).toHaveCount(1);
   await expect(panel).not.toContainText(/unsuccessful|failed|pending|unavailable/i);
+  if (record.checks) await checkTable(page, record, 'Saved', date);
 }
 
 // Wait for the fallback response before checking that it didn't replace a better record.
@@ -614,12 +637,13 @@ test('A newer run log keeps the last saved record while the archive catches up',
     await checkCitation(page, latest, '28 December 2027');
     await expect(page.locator('.record-link')).toHaveAttribute('href', saved(archived));
     await expect(page.locator('.record-link')).toHaveAccessibleName('Saved record #114');
+    await checkTable(page, archived, 'Earlier record', '1 December 2027');
   }
   expect(requests).toHaveLength(3);
 });
 
 test('A matching saved record and the log stay accessible together', async ({ page }) => {
-  const match = { ...run, verified_at_utc: '2027-12-28T23:58:00Z' };
+  const match = { ...run, checks, verified_at_utc: '2027-12-28T23:58:00Z' };
   await page.route(api, route => route.fulfill({ json: { workflow_runs: [run] } }));
   await page.route(archiveApi, route => route.fulfill({ json: match }));
   await afterArchive(page);
@@ -628,17 +652,15 @@ test('A matching saved record and the log stay accessible together', async ({ pa
   await expect(page.locator('.verification-details time')).toHaveAttribute('datetime', '2027-12-28T23:58:00.000Z');
 });
 
-test('The built-in run keeps both links without querying its archive again', async ({ page }) => {
+test('The built-in run keeps both links when a legacy archive has no checker data', async ({ page }) => {
   const current = { ...run, id: 52646488420, run_number: 14, head_sha: '6c271051f92fc2c0b21118b6942d5f9431e20062',
     updated_at: '2026-12-30T00:40:40Z', verified_at_utc: '2026-12-30T00:40:36Z' };
-  const requests = await mockArchive(page);
+  await page.route(archiveApi, route => route.fulfill({ json: current }));
   await page.route(api, route => route.fulfill({ json: { workflow_runs: [current] } }));
-  const response = page.waitForResponse(api);
-  await page.goto(paper);
-  await (await response).finished();
+  await afterArchive(page);
   await checkCitation(page, current, '30 December 2026');
   await expect(page.locator('.record-link')).toHaveAccessibleName('Saved record');
-  expect(requests).toEqual([]);
+  await checkTable(page, fallback, 'Fallback', '30 December 2026');
 });
 
 test('Returning to a page never regresses a verified citation', async ({ page }) => {
@@ -671,7 +693,7 @@ test('Interrupted and unsuccessful runs never get a verification date', async ({
 
 test('A failed retry can still cite a saved first attempt until another attempt succeeds', async ({ page }) => {
   const retry = { ...unsuccessful, run_attempt: 2 };
-  const first = { ...unsuccessful, conclusion: 'success', verified_at_utc: '2027-12-31T23:57:00Z' };
+  const first = { ...unsuccessful, checks, conclusion: 'success', verified_at_utc: '2027-12-31T23:57:00Z' };
   await page.route(api, route => route.fulfill({ json: { workflow_runs: [retry, run] } }));
   await page.route(archiveApi, route => route.fulfill({ json: first }));
   await page.goto(paper);
@@ -682,6 +704,15 @@ test('A failed retry can still cite a saved first attempt until another attempt 
   await expect(page.locator('.record-link')).toHaveAttribute('href', saved(first));
   await expect(page.locator('.record-link')).toHaveAccessibleName('Saved record #116 · attempt 1');
   await expect(page.locator('.log-link')).toHaveAccessibleName('Run #116 · attempt 3 log');
+  await checkTable(page, first, 'Earlier record', '31 December 2027');
+  const next = { ...retry, verified_at_utc: retry.updated_at,
+    checks: { ...checks, comparator_exit: { line: 607, value: 0 } } };
+  await page.route(archiveApi, route => route.fulfill({ json: next }), { times: 1 });
+  const restore = () => page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+  await afterArchive(page, restore);
+  await checkCitation(page, next, '1 January 2028');
+  await afterArchive(page, restore);
+  await checkCitation(page, next, '1 January 2028');
 });
 
 test('A missing or invalid saved pass cannot overwrite a live pass', async ({ page }) => {
@@ -692,10 +723,22 @@ test('A missing or invalid saved pass cannot overwrite a live pass', async ({ pa
     { json: { ...newer, status: 'in_progress' } }, { json: { ...newer, conclusion: 'failure' } },
     { json: { ...newer, verified_at_utc: null } }, { json: { ...newer, head_sha: 'not-a-commit' } },
     { json: { ...newer, event: 'pull_request' } }, { json: { ...newer, run_attempt: 0 } },
+    { json: { ...newer, checks: null } }, { json: { ...newer, head_branch: 'dev' } },
+    { json: { ...newer, head_repository: { full_name: 'fork/repo' } } },
+    { json: { ...run, checks, id: 987, verified_at_utc: run.updated_at } },
+    { json: { ...newer, run_number: 14 } },
+    { json: { ...unsuccessful, checks, conclusion: 'success', verified_at_utc: unsuccessful.updated_at } },
+    ...[
+      { lean4lean_exit: null }, { comparator_exit: { line: 200, value: 1 } },
+      { soulgem_unproved: { line: 62, value: 1 } }, { negative_controls_passed: { line: 8, value: false } },
+      { con_agua_exit: { line: 0, value: 0 } }, { con_ron_exit: { line: '8', value: 0 } },
+      { nanoda_exit: { line: 42, value: 0 } }, { doppio_exit: { line: 20, value: '0' } },
+    ].map(change => ({ json: { ...newer, checks: { ...checks, ...change } } })),
   ]) {
     await page.route(archiveApi, route => route.fulfill(response), { times: 1 });
     await afterArchive(page);
     await checkCitation(page, run, '28 December 2027');
+    await checkTable(page, fallback, 'Fallback', '30 December 2026');
   }
 });
 
@@ -709,8 +752,9 @@ test('The page keeps its built-in saved citation if neither API provides a verif
   expect(logHref).toMatch(/\/actions\/runs\/\d+\/attempts\/\d+$/);
   const href = await link.getAttribute('href');
   expect(href).toMatch(/\/blob\/verification-history\/runs\/\d+-\d+\.json$/);
+  await checkTable(page, fallback, 'Fallback', '30 December 2026');
   const details = await panel.locator('.verification-details').innerText();
-  expect(details).toMatch(/^Last verified \d+ \w+ \d{4} · Commit [a-f0-9]{7}$/);
+  expect(details).toMatch(/^Verified \d+ \w+ \d{4} · Commit [a-f0-9]{7}$/);
   await page.route(api, route => route.fulfill({ status: 403 }));
   await page.route(archiveApi, route => route.fulfill({ status: 500 }));
   await afterArchive(page);
@@ -719,6 +763,7 @@ test('The page keeps its built-in saved citation if neither API provides a verif
   await expect(panel.locator('.passed')).toBeVisible();
   await expect(link).toHaveAttribute('href', href);
   await expect(panel.locator('.log-link')).toHaveAttribute('href', logHref);
+  await checkTable(page, fallback, 'Fallback', '30 December 2026');
   await expect(page.getByRole('link', { name: 'Verification history' })).toBeVisible();
 });
 
