@@ -557,6 +557,35 @@ test('Opening the graph cannot change the path to the paper video', async ({ pag
   await expect(video).toHaveAttribute('src', source);
 });
 
+for (const path of ['/', paper]) {
+  test('Video links stay valid if the graph opens before the player loads on ' + path, async ({ page }) => {
+    let resume;
+    const delayed = new Promise(resolve => { resume = resolve; });
+    await page.route('**/film.js*', async route => {
+      await delayed;
+      await route.continue();
+    });
+    await page.setViewportSize({ width: 375, height: 560 });
+    await page.goto(path, { waitUntil: 'commit' });
+    try {
+      await page.locator('#view-graph').click();
+      await expect(page).toHaveURL(/\/graphs\/j9\//);
+      const media = page.locator(
+        '#pebble-film source, #pebble-film a, .film-downloads a[download], .play-film img, .play-film source[srcset]');
+      const urls = await media.evaluateAll(nodes => nodes.map(node =>
+        node.srcset ? new URL(node.srcset, document.baseURI).href : node.href || node.src));
+      expect(urls).toHaveLength(path === paper ? 7 : 4);
+      for (const url of new Set(urls)) {
+        expect(new URL(url).pathname).toMatch(/^\/assets\/video\//);
+        expect((await page.request.head(url)).status()).toBe(200);
+      }
+    } finally {
+      resume();
+    }
+    await page.waitForLoadState('load');
+  });
+}
+
 test('The paper offers both video downloads under CC BY 4.0', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'connection', {
     value: { effectiveType: '4g', saveData: false },
@@ -570,8 +599,8 @@ test('The paper offers both video downloads under CC BY 4.0', async ({ page }) =
     await expect(reuse.locator('a[download]').first()).toBeHidden();
     await reuse.locator('summary').click();
     await expect(reuse.locator('a[download]')).toHaveCount(2);
-    await expect(reuse.locator('a[download]').first()).toHaveAttribute('href', '../assets/video/one-more-pebble.mp4');
-    await expect(reuse.locator('a[download]').last()).toHaveAttribute('href', '../assets/video/one-more-pebble-vertical.mp4');
+    await expect(reuse.locator('a[download]').first()).toHaveAttribute('href', '/assets/video/one-more-pebble.mp4');
+    await expect(reuse.locator('a[download]').last()).toHaveAttribute('href', '/assets/video/one-more-pebble-vertical.mp4');
     await expect(reuse.locator('[rel=license]')).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/4.0/');
     await expect(reuse).toContainText('© 2026 William Lundberg');
     await checkLayout(page, 'video downloads in light mode');
