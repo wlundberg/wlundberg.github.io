@@ -50,12 +50,12 @@
     }
   },
   "conclusion": "success",
-  "event": "workflow_dispatch",
-  "head_sha": "070a03de8b1836f33018d18c9b3d6068bd49e10a",
-  "id": 53140589849,
+  "event": "schedule",
+  "head_sha": "52f8e9648db25695db24b41a78af28cc0cc3ff1f",
+  "id": 53142646989,
   "run_attempt": 1,
-  "run_number": 15,
+  "run_number": 16,
   "status": "completed",
-  "updated_at": "2027-01-01T12:58:17Z",
-  "verified_at_utc": "2027-01-01T12:58:13.908861+00:00"
+  "updated_at": "2027-01-01T13:13:45Z",
+  "verified_at_utc": "2027-01-01T13:13:42.449092+00:00"
 }
