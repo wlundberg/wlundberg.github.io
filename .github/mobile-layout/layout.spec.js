@@ -281,8 +281,16 @@ for (const [device, width, height] of screens) {
         const activate = selector => touch ? page.locator(selector).tap() : page.locator(selector).click();
         const errors = [];
         page.on('pageerror', error => errors.push(error.message));
-        page.on('requestfailed', req => errors.push(req.url() + ' ' + req.failure().errorText));
+        const preloadedMedia = new Set();
+        page.on('requestfailed', req => {
+          // A metadata preload can stop a successful MP4 transfer early.
+          const reason = req.failure().errorText;
+          if (preloadedMedia.has(req) && ['net::ERR_ABORTED', 'NS_BINDING_ABORTED'].includes(reason)) return;
+          errors.push(req.url() + ' ' + reason);
+        });
         page.on('response', res => {
+          if (path === '/' && res.ok() && res.request().resourceType() === 'media' &&
+              res.headers()['content-type'] === 'video/mp4') preloadedMedia.add(res.request());
           if (res.status() >= 400) errors.push(res.url() + ' HTTP ' + res.status());
         });
         if (path === '/' || path === paper) {
@@ -467,6 +475,7 @@ test('The paper offers both video downloads under CC BY 4.0', async ({ page }) =
   for (const [width, height] of [[390, 844], [1440, 900]]) {
     await page.setViewportSize({ width, height });
     await page.goto(paper + '#video');
+    await expect(page.locator('#pebble-film')).toHaveAttribute('preload', 'none');
     const reuse = page.locator('#video .film-reuse');
     await expect(reuse.locator('a[download]').first()).toBeHidden();
     await reuse.locator('summary').click();
@@ -515,6 +524,46 @@ test('Expand the graph on a tablet and keep the selection through rotation and c
   await expect(page.locator('#track')).toHaveValue('1');
   await page.locator('#graph-dialog .close').click();
   await expect(page).toHaveURL('/');
+});
+
+test('Homepage prepares one video and checks the orientation again on play', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'connection', {
+    value: { effectiveType: '4g', saveData: false },
+  }));
+  // The layout suite runs without MP4 codecs on some platforms.
+  await page.route('**/*.mp4', route => route.abort());
+  const video = page.locator('#pebble-film');
+  for (const [width, height, first, rotated] of [
+    [390, 844, 'one-more-pebble-vertical.mp4', 'one-more-pebble.mp4'],
+    [1440, 720, 'one-more-pebble.mp4', 'one-more-pebble-vertical.mp4'],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await expect(page.locator('.film-reuse')).toHaveCount(0);
+    await expect(video).toHaveAttribute('preload', 'metadata');
+    await expect(video).toHaveAttribute('src', new URL('/assets/video/' + first, page.url()).href);
+    await expect(page.locator('#film-dialog')).toBeHidden();
+    await page.setViewportSize({ width: height, height: width });
+    await page.locator('.play-film').click();
+    await expect(video).toHaveAttribute('src', new URL('/assets/video/' + rotated, page.url()).href);
+    await expect(video).toBeVisible();
+    await page.locator('#film-dialog .close').click();
+  }
+});
+
+test('Data Saver leaves the homepage video on demand', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'connection', {
+    value: { effectiveType: '4g', saveData: true },
+  }));
+  await page.route('**/*.mp4', route => route.abort());
+  await page.goto('/');
+  const video = page.locator('#pebble-film');
+  await expect(page.locator('.board-preview')).toBeInViewport();
+  await expect(video).toHaveAttribute('preload', 'none');
+  await expect(video).not.toHaveAttribute('src', /.+/);
+  await page.locator('.play-film').click();
+  await expect(video).toBeVisible();
+  await expect(video).toHaveAttribute('src', /\.mp4$/);
 });
 
 test('Homepage loops from the video preview to the graph and back, including after exploration', async ({ page }) => {

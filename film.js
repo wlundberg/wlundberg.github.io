@@ -5,9 +5,14 @@
   const [portrait, landscape] = film.querySelectorAll('source');
   const phone = matchMedia(portrait.media);
   const player = film.parentElement;
+  let started = false;
 
-  // Choose the cut on play. Keep the same cut and position if the viewer
-  // turns the phone or resizes the window during playback.
+  function selectCut() {
+    const source = phone.matches ? portrait : landscape;
+    if (film.error || film.src !== source.src) film.src = source.src;
+    player.classList.toggle('vertical-film', phone.matches);
+  }
+
   if (dialog) {
     dialog.addEventListener('close', () => film.pause());
   } else {
@@ -15,11 +20,10 @@
     play.hidden = false;
   }
   play.addEventListener('click', () => {
-    if (!film.hasAttribute('src') || film.ended) {
-      const source = phone.matches ? portrait : landscape;
-      if (film.src !== source.src) film.src = source.src;
-      player.classList.toggle('vertical-film', phone.matches);
-    }
+    // Recheck orientation on the first click. Keep the same cut and
+    // position on resume, even if the viewer has since rotated the phone.
+    if (!started || film.ended) selectCut();
+    started = true;
     if (dialog) {
       dialog.showModal();
     } else {
@@ -36,11 +40,23 @@
   const graph = feature.querySelector('#view-graph');
   if (graph.hidden) return;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  let inView = true;
+  let inView = !('IntersectionObserver' in window);
   let hovering = false;
   let keyboardFocus = false;
   let swipe;
   let timer;
+
+  // Warm the homepage player only after the page loads and its preview
+  // is visible. Set the source first to avoid starting a second request.
+  function prepareFilm() {
+    if (started || film.hasAttribute('src') || document.hidden || !inView ||
+        document.readyState !== 'complete' || !navigator.onLine) return;
+    const connection = navigator.connection;
+    if (connection?.saveData || ['slow-2g', '2g', '3g'].includes(connection?.effectiveType) ||
+        matchMedia('(prefers-reduced-data: reduce)').matches) return;
+    selectCut();
+    film.preload = 'metadata';
+  }
 
   // Keep one timer for both directions. Interaction only pauses this loop.
   function paused() {
@@ -105,10 +121,15 @@
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(([entry]) => {
       inView = entry.isIntersecting;
+      prepareFilm();
       schedule();
     }).observe(feature);
   }
-  document.addEventListener('visibilitychange', schedule);
+  window.addEventListener('load', prepareFilm, { once: true });
+  document.addEventListener('visibilitychange', () => {
+    prepareFilm();
+    schedule();
+  });
   motion.addEventListener('change', schedule);
   for (const modal of document.querySelectorAll('dialog')) {
     modal.addEventListener('toggle', schedule);
