@@ -42,7 +42,7 @@ const interactiveGraphFile = (() => {
     const code = [
       `const $ = ${$};`,
       `const laneOrder = ${JSON.stringify(laneOrder)};`,
-      makeGraph, drawGraph, labelGraph, markRange, initHighlights, initGraphViews,
+      makeGraph, drawGraph, labelGraph, markRange, initHighlights, markPointerFocus, initGraphViews,
       preference, initTheme, initPaperLinks, initContrast, start,
       `start(${JSON.stringify(saved).replaceAll('<','\\u003c')});`
     ].join('\n');

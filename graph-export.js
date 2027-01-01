@@ -208,8 +208,8 @@
       field.value = text;
       field.setAttribute('aria-label','Figure attribution');
       status.append(field);
-      field.addEventListener('pointerdown', () => markGraphPointerFocus(field));
-      if (fromPointer) markGraphPointerFocus(field);
+      field.addEventListener('pointerdown', () => markPointerFocus(field));
+      if (fromPointer) markPointerFocus(field);
       field.select();
     }
   });

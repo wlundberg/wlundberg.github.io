@@ -12,20 +12,6 @@ function onGraphActivation(control, activate) {
   });
 }
 
-// WebKit can show keyboard focus after a dialog closes, and select() can
-// do the same for the manual-copy field. Keep focus and text selection.
-function markGraphPointerFocus(target) {
-  if (target.hasAttribute('data-pointer-focus')) return;
-  target.setAttribute('data-pointer-focus', '');
-  function clear() {
-    target.removeAttribute('data-pointer-focus');
-    target.removeEventListener('blur', clear);
-    target.removeEventListener('keydown', clear);
-  }
-  target.addEventListener('blur', clear);
-  target.addEventListener('keydown', clear);
-}
-
 // The same URL opens a standalone page or restores an in-page explorer.
 // Lane labels are mathematical names. The slider follows drawing order.
 const graphCamera = (() => {
@@ -178,7 +164,7 @@ const graphCamera = (() => {
       history.pushState(null, '', result.href);
       panel.close();
       section.tabIndex = -1;
-      if (fromPointer) markGraphPointerFocus(section);
+      if (fromPointer) markPointerFocus(section);
       else section.removeAttribute('data-pointer-focus');
       section.focus({preventScroll:true, focusVisible:!fromPointer});
       section.scrollIntoView();

@@ -480,6 +480,60 @@ for (const path of ['/', paper]) {
   });
 }
 
+test.describe('Desktop mouse after keyboard navigation', () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test('Closing a dialog by mouse keeps focus without a ring on its opener', async ({ page, browserName }) => {
+    await page.goto('/');
+    const tab = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+    for (const [trigger, dialog] of [
+      ['#cite', '#cite-dialog'], ['.play-film', '#film-dialog'], ['#view-graph', '#graph-dialog'],
+    ]) {
+      const opener = page.locator(trigger);
+      const close = page.locator(dialog + ' .close');
+      await opener.press('Enter');
+      await expect(close).toBeVisible();
+      await page.keyboard.press(tab);
+      await expect(close).toBeFocused();
+      await expect(close).toHaveCSS('outline-style', 'solid');
+      await close.click();
+      await expect(opener).toBeFocused();
+      await expect(opener).toHaveCSS('outline-style', 'none');
+      await page.keyboard.press('ArrowDown');
+      await expect(opener).toHaveCSS('outline-style', 'solid');
+    }
+  });
+
+  test('The graph shows its keyboard cue again after a mouse interaction', async ({ page }) => {
+    await page.goto('/graphs/j9/spiral/');
+    const graph = page.locator('.graph-panel svg.graph');
+    const hint = page.locator('#rotate-hint');
+    await graph.click();
+    await expect(graph).toBeFocused();
+    await expect(hint).toHaveCSS('text-decoration-line', 'none');
+    await page.keyboard.press('ArrowRight');
+    await expect(hint).toHaveCSS('text-decoration-line', 'underline');
+    await graph.click();
+    await expect(hint).toHaveCSS('text-decoration-line', 'none');
+  });
+
+  test('Clicking the focused control or a proof comparison clears its keyboard ring', async ({ page }) => {
+    await page.goto(paper);
+    const theme = page.locator('#theme');
+    await theme.press('ArrowDown');
+    await expect(theme).toHaveCSS('outline-style', 'solid');
+    await theme.click();
+    await expect(theme).toHaveCSS('outline-style', 'none');
+    await page.locator('#view-graph').click();
+    await page.locator('#read-result').press('Enter');
+    const proof = page.locator('#proof');
+    await expect(proof).toHaveCSS('outline-style', 'solid');
+    await page.locator('button[data-target=stack]').click();
+    await expect(proof).toHaveCSS('outline-style', 'none');
+    await expect(page.locator('button[data-target=stack]')).toHaveAttribute('aria-pressed', 'true');
+  });
+});
+
 test.describe('Graph focus after a tap', () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
 

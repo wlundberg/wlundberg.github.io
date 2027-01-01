@@ -44,7 +44,7 @@
 }
 #camera-controls .icon { width:1.08rem; height:1.08rem }
 #camera-controls button:is(:hover,:focus-visible) { background:var(--highlight) }
-#camera-controls button:focus-visible { box-shadow:inset 0 0 0 2px var(--accent) }
+#camera-controls button:focus-visible:not([data-pointer-focus]) { box-shadow:inset 0 0 0 2px var(--accent) }
 #camera-controls [data-camera=fit] { padding-inline:.55rem }
 .explorer .graph:focus-visible:not([data-pointer-focus]) ~ .rotation-tools #camera-toggle[aria-expanded=true] {
   text-decoration:underline 2px; text-underline-offset:.25em;
@@ -145,7 +145,7 @@
    native input outline and the full row remains available for dragging. */
 @supports selector(:has(*)) {
   .layer-select input:focus-visible { outline:none }
-  .scale:has(input:focus-visible) .marks::after {
+  .scale:has(input:focus-visible:not([data-pointer-focus])) .marks::after {
     outline:2px solid var(--mark); outline-offset:2px;
   }
 }
@@ -273,7 +273,7 @@
 }
 .graph-toolbar .icon { width:1.15rem; height:1.15rem }
 .graph-toolbar button:disabled { color:var(--quiet); opacity:.5 }
-.graph-toolbar button:focus-visible { outline:2px solid currentColor; outline-offset:-3px }
+.graph-toolbar button:focus-visible:not([data-pointer-focus]) { outline:2px solid currentColor; outline-offset:-3px }
 @media screen and (max-width:1024px), screen and (pointer:coarse) {
   .graph-toolbar {
     position:absolute; z-index:1; top:-1.45rem; left:0;
@@ -290,8 +290,6 @@
 }
 /* Start on the viewer. Tab still outlines the close button. */
 #graph-dialog .dialog-body:focus { outline:none }
-#proof[data-pointer-focus]:focus,
-#export-status input[data-pointer-focus]:focus { outline:none }
 html:has(#graph-dialog[data-expanded]) { overflow:hidden }
 .graph-page:has(#graph-dialog[data-expanded]:not([data-phone-view])) .graph-bar { display:none }
 

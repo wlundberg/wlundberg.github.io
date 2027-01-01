@@ -65,6 +65,7 @@ button {
 }
 button,a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: color .18s, background-color .18s, border-color .18s }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 5px }
+[data-pointer-focus]:focus { outline: none }
 ::selection { color: var(--ink); background: color-mix(in srgb,var(--accent) 18%,var(--paper)) }
 .skip { position: fixed; top: 1rem; left: 1rem; z-index: 4; padding: 1rem; background: var(--paper) }
 .skip:not(:focus) { clip-path: inset(50%); pointer-events:none }
@@ -173,7 +174,7 @@ figcaption .icon { display: inline-block }
   text-decoration: underline; text-underline-offset: .22em;
 }
 #view-graph:focus { outline:none }
-#view-graph:focus-visible + figcaption .explore-label {
+#view-graph:focus-visible:not([data-pointer-focus]) + figcaption .explore-label {
   text-decoration-thickness:2px;
 }
 @container (max-width: 16.5rem) {
@@ -303,7 +304,7 @@ pre { margin-top: 1.25rem; padding: 1rem; background: var(--highlight); color: v
 /* Indicate keyboard focus at the controls without framing the drawing. */
 .explorer :is(.graph,button):focus { outline:none }
 .explorer .graph:focus-visible:not([data-pointer-focus]) ~ .rotation-tools #rotate-hint,
-.explorer button:focus-visible {
+.explorer button:focus-visible:not([data-pointer-focus]) {
   text-decoration:underline 2px; text-underline-offset:.25em;
   text-decoration-skip-ink:none;
 }

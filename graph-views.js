@@ -418,7 +418,7 @@ function initGraphViews(explorer, saved, onMove) {
   svg.addEventListener('pointerdown', e => {
     if (!interactive() || e.button !== 0 || pointers.size >= 2) return;
     stopKeys();
-    svg.setAttribute('data-pointer-focus', '');
+    markPointerFocus(svg);
     svg.focus({preventScroll:true});
     svg.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, e);
@@ -638,7 +638,6 @@ function initGraphViews(explorer, saved, onMove) {
     control.addEventListener('keyup', e => held.delete(e.key));
     control.addEventListener('focusout', stopKeys);
   }
-  svg.addEventListener('blur', () => svg.removeAttribute('data-pointer-focus'));
   function stopInput() {
     pointers.clear();
     previousScale = null;

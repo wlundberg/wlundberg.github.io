@@ -96,10 +96,38 @@ if (contact) {
   window.addEventListener('hashchange', markSection);
 }
 
+// Keep focus in place. A click on a keyboard-focused control or inside
+// the focused proof section can leave :focus-visible set until blur.
+function markPointerFocus(target) {
+  if (target.hasAttribute('data-pointer-focus')) return;
+  target.setAttribute('data-pointer-focus', '');
+  function clear() {
+    target.removeAttribute('data-pointer-focus');
+    target.removeEventListener('blur', clear);
+    target.removeEventListener('keydown', clear);
+  }
+  target.addEventListener('blur', clear);
+  target.addEventListener('keydown', clear);
+}
+
+document.addEventListener('pointerdown', event => {
+  const active = document.activeElement;
+  if (event.button !== 0 || !active?.matches(':focus-visible')) return;
+  if (active.contains(event.target) || event.target.closest('label')?.control === active) {
+    markPointerFocus(active);
+  }
+});
+
 for (const modal of document.querySelectorAll('dialog')) {
-  modal.querySelector('.close').addEventListener('click', () => modal.close());
-  modal.addEventListener('click', e => {
-    if (e.target === modal) modal.close();
+  function close(event) {
+    modal.close();
+    // Closing with the mouse can transfer a keyboard ring to the opener.
+    const opener = document.activeElement;
+    if (event.detail && opener?.matches('button:focus-visible,a:focus-visible')) markPointerFocus(opener);
+  }
+  modal.querySelector('.close').addEventListener('click', close);
+  modal.addEventListener('click', event => {
+    if (event.target === modal) close(event);
   });
 }
 if ($('cite-dialog')?.showModal) {
