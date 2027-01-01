@@ -290,6 +290,8 @@
 }
 /* Start on the viewer. Tab still outlines the close button. */
 #graph-dialog .dialog-body:focus { outline:none }
+#proof[data-pointer-focus]:focus,
+#export-status input[data-pointer-focus]:focus { outline:none }
 html:has(#graph-dialog[data-expanded]) { overflow:hidden }
 .graph-page:has(#graph-dialog[data-expanded]:not([data-phone-view])) .graph-bar { display:none }
 

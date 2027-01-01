@@ -480,6 +480,44 @@ for (const path of ['/', paper]) {
   });
 }
 
+test.describe('Graph focus after a tap', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test('Opening the proof keeps its place without boxing the section', async ({ page }) => {
+    await page.goto(paper);
+    const proof = page.locator('#proof');
+    await page.locator('#view-graph').tap();
+    await page.locator('#read-result').tap();
+    await expect(proof).toBeFocused();
+    await expect(proof).toHaveCSS('outline-style', 'none');
+
+    await page.locator('#view-graph').tap();
+    await page.locator('#read-result').press('Enter');
+    await expect(proof).toBeFocused();
+    await expect(proof).toHaveCSS('outline-style', 'solid');
+  });
+
+  test('Blocked clipboard keeps the credit selected without a tap outline', async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: async () => { throw new Error('Clipboard disabled'); } },
+    }));
+    await page.goto('/graphs/j9/');
+    await page.locator('#reuse-figure').tap();
+    await page.locator('#copy-attribution').tap();
+    const credit = page.getByRole('textbox', { name: 'Figure attribution' });
+    await expect(credit).toHaveCSS('outline-style', 'none');
+    expect(await credit.evaluate(field =>
+      field.value.length > 0 && field.selectionStart === 0 && field.selectionEnd === field.value.length
+    )).toBe(true);
+    await page.locator('#transparent-figure').tap();
+    await credit.tap();
+    await expect(credit).toBeFocused();
+    await expect(credit).toHaveCSS('outline-style', 'none');
+    await credit.press('ArrowLeft');
+    await expect(credit).toHaveCSS('outline-style', 'solid');
+  });
+});
+
 test('The graph opens quietly and the expanded description scrolls with the viewer', async ({ page, browserName }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto('/');
