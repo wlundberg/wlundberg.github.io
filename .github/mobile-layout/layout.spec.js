@@ -304,16 +304,19 @@ for (const [device, width, height] of screens) {
         const activate = selector => touch ? page.locator(selector).tap() : page.locator(selector).click();
         const errors = [];
         page.on('pageerror', error => errors.push(error.message));
-        const preloadedMedia = new Set();
+        const cancelledPreloads = new Set();
         page.on('requestfailed', req => {
-          // A metadata preload can stop a successful MP4 transfer early.
+          // Browsers stop a metadata-only transfer early. WebKit may report
+          // this before exposing a response, so check the asset below.
           const reason = req.failure().errorText;
-          if (preloadedMedia.has(req) && ['net::ERR_ABORTED', 'NS_BINDING_ABORTED'].includes(reason)) return;
-          errors.push(req.url() + ' ' + reason);
+          if (path === '/' && req.url().endsWith('.mp4') &&
+              ['net::ERR_ABORTED', 'Load request cancelled', 'NS_BINDING_ABORTED'].includes(reason)) {
+            cancelledPreloads.add(req.url());
+          } else {
+            errors.push(req.url() + ' ' + reason);
+          }
         });
         page.on('response', res => {
-          if (path === '/' && res.ok() && res.request().resourceType() === 'media' &&
-              res.headers()['content-type'] === 'video/mp4') preloadedMedia.add(res.request());
           if (res.status() >= 400) errors.push(res.url() + ' HTTP ' + res.status());
         });
         if (path === '/' || path === paper) {
@@ -438,6 +441,14 @@ for (const [device, width, height] of screens) {
           await expect(page).toHaveURL(paper + '#proof');
           await expect(page.locator('#graph-dialog')).not.toBeVisible();
           await expect(page.locator('#proof')).toBeFocused();
+        }
+        for (const url of cancelledPreloads) {
+          const cut = width <= 760 && height >= width ? 'one-more-pebble-vertical' : 'one-more-pebble';
+          expect(url).toBe(new URL('/assets/video/' + cut + '.mp4', response.url()).href);
+          const file = await page.request.head(url);
+          expect(file.status()).toBe(200);
+          expect(file.headers()['content-type']).toBe('video/mp4');
+          expect(Number(file.headers()['content-length'])).toBeGreaterThan(0);
         }
         expect(errors, 'Browser errors').toEqual([]);
       });
