@@ -174,8 +174,9 @@ figcaption .icon { display: inline-block }
   text-decoration: underline; text-underline-offset: .22em;
 }
 #view-graph:focus { outline:none }
-#view-graph:focus-visible:not([data-pointer-focus]) + figcaption .explore-label {
-  text-decoration-thickness:2px;
+#view-graph:is(:focus-visible,[data-return-focus]):not([data-pointer-focus]) + figcaption .explore-label {
+  text-decoration: underline 2px;
+  text-underline-offset: .22em;
 }
 @container (max-width: 16.5rem) {
   .graph-caption { font-size: .875rem }

@@ -147,16 +147,21 @@ const graphCamera = (() => {
     document.addEventListener('keydown', () => {
       if (panel.open) pointerInPanel = false;
     }, true);
+    // Firefox can restore focus on Back without matching :focus-visible,
+    // even on the next arrow key. Scope the cue to that one focus visit.
+    const clearReturn = () => opener.removeAttribute('data-return-focus');
+    opener.addEventListener('blur', clearReturn);
+    opener.addEventListener('pointerdown', clearReturn);
     const plainClick = e => !e.button && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
-    opener.addEventListener('click', event => {
+    onGraphActivation(opener, (event, fromPointer) => {
       if (!plainClick(event)) return;
       event.preventDefault();
+      pointerInPanel = fromPointer;
       history.pushState({j9:true}, '', paths.flat);
       restore();
     });
     panel.addEventListener('close', () => {
       if (panel.open) return;
-      pointerInPanel = false;
       document.title = originalTitle;
       if (history.state?.j9) history.back();
     });
@@ -164,7 +169,10 @@ const graphCamera = (() => {
       if (history.state?.j9) restore();
       else if (panel.open) {
         panel.close();
-        if (pointerInPanel && opener.matches(':focus-visible')) markPointerFocus(opener);
+        if (document.activeElement === opener) {
+          opener.setAttribute('data-return-focus', '');
+          if (pointerInPanel) markPointerFocus(opener);
+        }
       }
     });
     const result = $('read-result');

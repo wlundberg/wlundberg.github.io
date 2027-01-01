@@ -29,7 +29,7 @@
   cursor: pointer;
 }
 .feature #view-graph::after { content: none }
-.feature #view-graph:focus-visible:not([data-pointer-focus]) { outline: 2px solid currentColor }
+.feature #view-graph:is(:focus-visible,[data-return-focus]):not([data-pointer-focus]) { outline: 2px solid currentColor }
 .feature :is(.play-film,#view-graph):is(:hover,:focus-visible) {
   text-decoration: underline;
   text-underline-offset: .24em;
