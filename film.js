@@ -13,20 +13,45 @@
 
   // Both edits have the same timeline. Share only the playback time in this tab.
   const positionKey = 'wl-one-more-pebble-time';
+  const label = play.querySelector('.film-label');
+  const originalLabel = label?.textContent;
+  const originalName = play.getAttribute('aria-label');
+
+  function savedPosition() {
+    try { return Number(sessionStorage.getItem(positionKey)); }
+    catch { return film.currentTime; }
+  }
+
+  function updateLabel(time) {
+    // Short visits still save their exact position. Only the wording changes at 5s.
+    const resume = Number.isFinite(time) && time >= 5 &&
+      (!Number.isFinite(film.duration) || time < film.duration);
+    const text = resume ? 'Resume video' : originalLabel;
+    if (!label || label.textContent === text) return;
+    label.textContent = text;
+    play.setAttribute('aria-label', resume ? 'Resume video, One More Pebble' : originalName);
+  }
+
+  updateLabel(savedPosition());
+  film.addEventListener('timeupdate', () => {
+    if (started) updateLabel(film.currentTime);
+  });
+
   function savePosition() {
     if (!started || !film.readyState || film.error) return;
+    const time = film.ended || film.currentTime >= film.duration ? 0 : film.currentTime;
+    updateLabel(time);
     try {
-      if (film.ended || film.currentTime === 0 || film.currentTime >= film.duration) {
+      if (time === 0) {
         sessionStorage.removeItem(positionKey);
       } else {
-        sessionStorage.setItem(positionKey, String(film.currentTime));
+        sessionStorage.setItem(positionKey, String(time));
       }
     } catch {} // Playback still works when storage is disabled.
   }
 
   function restorePosition() {
-    let time;
-    try { time = Number(sessionStorage.getItem(positionKey)); } catch { return; }
+    const time = savedPosition();
     if (time >= 0 && time < film.duration && time !== film.currentTime) {
       film.currentTime = time;
     }
@@ -44,7 +69,9 @@
   });
   window.addEventListener('pageshow', event => {
     // Back or Forward can bring back a player with an older position.
-    if (event.persisted && started) restorePosition();
+    if (!event.persisted) return;
+    updateLabel(savedPosition());
+    if (started) restorePosition();
   });
 
   function selectCut() {

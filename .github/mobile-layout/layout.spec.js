@@ -674,8 +674,16 @@ test('Playback resumes between pages and both cuts until the film finishes', asy
   // Supply a media clock even on CI browsers without H.264 support.
   await page.route('**/*.mp4', route => route.abort());
   const video = page.locator('#pebble-film');
-  async function open(path, ready) {
+  const button = page.locator('.play-film');
+  async function checkLabel(text, name = 'Resume video, One More Pebble') {
+    await expect(button).toHaveText(text);
+    await expect(button).toHaveAccessibleName(name);
+  }
+  async function open(path, ready, resume = false) {
     await page.goto(path);
+    if (resume) await checkLabel('Resume video');
+    else if (path === '/') await checkLabel('Watch video', 'Watch video, One More Pebble');
+    else await checkLabel('Play video', 'Play One More Pebble');
     await video.evaluate((v, ready) => {
       Object.defineProperties(v, {
         duration: { value: 254 },
@@ -699,20 +707,34 @@ test('Playback resumes between pages and both cuts until the film finishes', asy
   await page.setViewportSize({ width: 1440, height: 900 });
   expect(await open('/', true)).toBe(0);
   await video.evaluate(v => {
+    v.currentTime = 4.99;
+    v.dispatchEvent(new Event('pause'));
+  });
+  await page.locator('#film-dialog .close').click();
+  await checkLabel('Watch video', 'Watch video, One More Pebble');
+  expect(await open(paper + '#video', true)).toBe(4.99);
+  await video.evaluate(v => {
+    v.currentTime = 5;
+    v.dispatchEvent(new Event('pause'));
+  });
+  expect(await open('/', true, true)).toBe(5);
+  await video.evaluate(v => {
     v.currentTime = 130.5;
     v.dispatchEvent(new Event('pause'));
   });
   await page.setViewportSize({ width: 390, height: 844 });
-  expect(await open(paper + '#video', false)).toBe(130.5);
+  expect(await open(paper + '#video', false, true)).toBe(130.5);
   await video.evaluate(v => {
     v.currentTime = 165;
     v.dispatchEvent(new Event('seeked'));
   });
-  expect(await open('/', true)).toBe(165);
+  expect(await open('/', true, true)).toBe(165);
   await video.evaluate(v => {
     v.currentTime = v.duration;
     v.dispatchEvent(new Event('ended'));
   });
+  await page.locator('#film-dialog .close').click();
+  await checkLabel('Watch video', 'Watch video, One More Pebble');
   expect(await open(paper + '#video', true)).toBe(0);
 });
 
